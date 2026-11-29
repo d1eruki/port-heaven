@@ -274,6 +274,8 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      - name: Install manifest generator dependencies
+        run: npm ci --ignore-scripts
       - name: Commit updated manifest
         run: |
           node scripts/generate-content-manifest.mjs
