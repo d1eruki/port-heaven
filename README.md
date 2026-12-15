@@ -2,7 +2,7 @@
 
 Personal portfolio showcasing frontend skills and experiments.
 
-Version `9.36.6`.
+Version `9.36.7`.
 
 ## Stack
 

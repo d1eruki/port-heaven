@@ -1,6 +1,6 @@
 {
   "name": "port-heaven",
-  "version": "9.36.6",
+  "version": "9.36.7",
   "type": "module",
   "main": "index.js",
   "description": "",
@@ -26,7 +26,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@d1eruki/content-manifest": "0.2.2",
+    "@d1eruki/content-manifest": "0.2.3",
     "@eslint/js": "^10.0.1",
     "@iconify-json/eva": "^1.2.3",
     "@iconify-json/ic": "^1.2.4",

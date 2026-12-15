@@ -18,18 +18,6 @@ const sectionTitles = {
   shared: "Общие элементы",
 };
 
-const labels = {
-  action: "Действие",
-  alt: "Описание изображения",
-  description: "Описание",
-  hero: "Имя на первом экране",
-  intro: "Вступление",
-  logo: "Название в логотипе",
-  price: "Цена",
-  title: "Заголовок",
-  text: "Текст",
-};
-
 async function loadSiteData(root) {
   const hooks = registerHooks({
     load(url, context, nextLoad) {
@@ -87,23 +75,13 @@ export async function portHeavenFields(root) {
     readFileSync(new URL("../src/locales/ru.json", import.meta.url), "utf8"),
   );
 
-  function add(key, section, group, label, type, sourceValue) {
-    fields.push({ key, section: sectionTitles[section], group, label, type, sourceValue });
+  function add(key, section, group, type, sourceValue) {
+    fields.push({ key, section: sectionTitles[section], group, type, sourceValue });
   }
 
   function collect(value, path, section, group) {
     if (typeof value === "string") {
-      add(
-        `ru.${path.join(".")}`,
-        section,
-        group,
-        path
-          .map((part) => labels[part] ?? humanize(part))
-          .slice(-2)
-          .join(" / "),
-        "text",
-        value,
-      );
+      add(`ru.${path.join(".")}`, section, group, "text", value);
       return;
     }
     if (value && typeof value === "object") {
@@ -171,14 +149,7 @@ export async function portHeavenFields(root) {
   for (const { titleKey, cover } of projects) {
     if (!cover) continue;
     const [, id] = titleKey.split(".");
-    add(
-      `image.project.${id}.cover`,
-      "projects",
-      locale.projects[id].title,
-      "Обложка",
-      "image",
-      cover.src,
-    );
+    add(`image.project.${id}.cover`, "projects", locale.projects[id].title, "image", cover.src);
   }
 
   for (const { src, alt } of createReviews().sort((first, second) =>
@@ -186,8 +157,8 @@ export async function portHeavenFields(root) {
   )) {
     const id = basename(src, extname(src));
     const group = alt.split(":")[0];
-    add(`image.review.${id}`, "reviews", group, "Скриншот отзыва", "image", src);
-    add(`text.review.${id}.alt`, "reviews", group, "Описание изображения", "text", alt);
+    add(`image.review.${id}`, "reviews", group, "image", src);
+    add(`text.review.${id}.alt`, "reviews", group, "text", alt);
   }
 
   const creativeAssetSource = "src/js/data/creative-assets.js";
@@ -207,7 +178,7 @@ export async function portHeavenFields(root) {
   for (const path of paths) {
     const filename = basename(path, extname(path));
     const id = creativeAliases.get(filename) ?? filename;
-    add(`image.creative.${id}`, "creatives", humanize(filename), "Изображение", "image", path);
+    add(`image.creative.${id}`, "creatives", humanize(filename), "image", path);
   }
   return fields;
 }
