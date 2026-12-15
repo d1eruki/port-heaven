@@ -2,7 +2,7 @@
 
 Personal portfolio showcasing frontend skills and experiments.
 
-Version `9.36.4`.
+Version `9.36.6`.
 
 ## Stack
 
@@ -13,6 +13,8 @@ Version `9.36.4`.
 
 ## Admin content manifest
 
-`node scripts/generate-content-manifest.mjs` uses the shared `@ya-admin-you-know/content-manifest` package to generate `content-manifest.json` from the Russian locale, existing project and review data, and the creative gallery images. Paths point to the original images in the repository. Existing edited values are carried forward by field key. CI refreshes the file in the repository after a successful deployment from `master`.
+Before installing dependencies, set `NODE_AUTH_TOKEN` to a GitHub token with the `read:packages` scope. GitHub Actions uses its built-in repository token.
+
+`node scripts/generate-content-manifest.mjs` uses the shared `@d1eruki/content-manifest` package to generate `content-manifest.json` from the Russian locale, existing project and review data, and the creative gallery images. Paths point to the original images in the repository. Existing edited values are carried forward by field key. CI refreshes the file in the repository after a successful deployment from `master`.
 
 The Vite build applies edited values from the manifest. The publication workflow decodes and re-encodes replacement images to remove embedded metadata before they are committed. It encrypts intermediate artifacts with the GitHub Actions secret `PUBLISH_ARTIFACT_KEY` (32 random bytes, as 64 lowercase hexadecimal characters). The admin publication workflow commits the manifest and replacement images together after the build succeeds, then deploys that same build to GitHub Pages.

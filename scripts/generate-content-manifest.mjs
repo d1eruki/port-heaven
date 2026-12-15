@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { generateContentManifest, scanSources } from "@ya-admin-you-know/content-manifest";
+import { generateContentManifest, scanSources } from "@d1eruki/content-manifest";
 import { portHeavenFields } from "./admin-content.config.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));

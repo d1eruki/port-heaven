@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: port-heaven-pages-${{ github.ref }}
@@ -87,6 +88,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
       - name: Check formatting
         continue-on-error: true
         run: npm run format:check
@@ -114,6 +117,8 @@ jobs:
       - name: Install dependencies
         id: install
         run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
       - name: Run integrity tests
         run: npm run test:integrity
       - name: Test Lighthouse reporting and page discovery
@@ -143,6 +148,8 @@ jobs:
           path: src/locales
       - name: Install dependencies
         run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
       - name: Build
         run: npm run build
       - name: Discover all built pages
@@ -192,6 +199,8 @@ jobs:
           path: dist
       - name: Install dependencies
         run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
       - name: Run smoke tests
         id: tests
         env:
@@ -267,6 +276,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+      packages: read
     steps:
       - name: Check out the published source revision
         uses: actions/checkout@v7
@@ -276,6 +286,8 @@ jobs:
           node-version-file: .nvmrc
       - name: Install manifest generator dependencies
         run: npm ci --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
       - name: Commit updated manifest
         run: |
           node scripts/generate-content-manifest.mjs

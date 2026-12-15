@@ -3,8 +3,8 @@ import { registerHooks } from "node:module";
 import { basename, extname, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { babelParse } from "vue/compiler-sfc";
-import { scanSources } from "@ya-admin-you-know/content-manifest";
-import { humanize, imageExtension } from "@ya-admin-you-know/content-manifest/scan-sources";
+import { scanSources } from "@d1eruki/content-manifest";
+import { humanize, imageExtension } from "@d1eruki/content-manifest/scan-sources";
 
 const sectionTitles = {
   hero: "Первый экран",
