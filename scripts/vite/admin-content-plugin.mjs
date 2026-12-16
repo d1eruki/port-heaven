@@ -1,3 +1,4 @@
+import { contentOverrides } from "@d1eruki/content-manifest/overrides";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -7,15 +8,8 @@ export function adminContentPlugin({ root }) {
   const reviewText = Object.create(null);
   const localeFields = new Map();
   const images = new Map();
-  const { schemaVersion, fields } = JSON.parse(readFileSync(manifestPath, "utf8"));
-  if (schemaVersion !== 1 || !Array.isArray(fields)) {
-    throw new Error("Unsupported admin content manifest");
-  }
+  const fields = contentOverrides(JSON.parse(readFileSync(manifestPath, "utf8")));
   for (const { key, type, sourceValue, value } of fields) {
-    if (value === sourceValue) continue;
-    if (typeof key !== "string" || typeof value !== "string" || typeof sourceValue !== "string") {
-      throw new Error("Invalid admin content field");
-    }
     if (type === "image") {
       const destination = path.resolve(root, value);
       if (

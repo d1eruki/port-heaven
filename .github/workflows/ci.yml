@@ -23,12 +23,13 @@ jobs:
     permissions:
       contents: read
       deployments: read
+      packages: read
     outputs:
       lint: ${{ steps.plan.outputs.lint }}
       manifest: ${{ steps.plan.outputs.manifest }}
       integrity: ${{ steps.plan.outputs.integrity }}
       build: ${{ steps.plan.outputs.build }}
-      publish: ${{ steps.plan.outputs.publish }}
+      deploy: ${{ steps.plan.outputs.deploy }}
       grep: ${{ steps.plan.outputs.grep }}
     steps:
       - uses: actions/checkout@v7
@@ -55,6 +56,15 @@ jobs:
           fi
           if [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git fetch --no-tags --depth=1 --filter=blob:none origin "$base"; then
             echo "sha=$base" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Load manifest tools only for content or selector changes
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: |
+          if [[ -z "$BASE_SHA" ]] || ! git diff --quiet "$BASE_SHA" HEAD -- content-manifest.json scripts/select-checks.mjs scripts/select-checks.test.mjs; then
+            npm ci --ignore-scripts --no-audit --no-fund
+            node --test scripts/select-checks.test.mjs
           fi
       - name: Select stages and scenarios
         id: plan
@@ -154,9 +164,7 @@ jobs:
         if: needs.plan.outputs.manifest == 'true'
         run: |
           node scripts/generate-content-manifest.mjs
-          if [[ "${{ needs.plan.outputs.build }}" != true ]]; then
-            git diff --exit-code --quiet -- content-manifest.json
-          fi
+          git diff --exit-code --quiet -- content-manifest.json
 
   integrity:
     name: Integrity and Lighthouse reporting tests
@@ -214,7 +222,9 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
       - name: Build
-        run: npm run build
+        run: |
+          npm run build
+          git diff --exit-code --quiet -- content-manifest.json
       - name: Discover all built pages
         id: pages
         run: node scripts/check-lighthouse.mjs --list-pages
@@ -280,7 +290,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.plan.outputs.publish == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.plan.outputs.deploy == 'true'
     needs: [plan, lint, integrity, build, smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -340,30 +350,3 @@ jobs:
         run: |
           gh workflow run lighthouse.yml --repo "$GITHUB_REPOSITORY" --ref master \
             -f revision="$GITHUB_SHA" -f url="$SITE_URL" -f pages="$PAGES"
-
-  content-manifest:
-    name: Refresh admin content manifest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.deploy.outputs.url != ''
-    needs: deploy
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: write
-      packages: read
-    steps:
-      - name: Check out the published source revision
-        uses: actions/checkout@v7
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-      - name: Install manifest generator dependencies
-        run: npm ci --ignore-scripts
-        env:
-          NODE_AUTH_TOKEN: ${{ github.token }}
-      - name: Commit updated manifest
-        run: |
-          node scripts/generate-content-manifest.mjs
-          if git diff --quiet -- content-manifest.json; then exit 0; fi
-          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "chore: refresh admin content manifest" -- content-manifest.json
-          git push origin HEAD:refs/heads/master
