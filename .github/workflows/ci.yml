@@ -5,17 +5,66 @@ on:
     branches:
       - master
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
   packages: read
 
 concurrency:
-  group: port-heaven-pages-${{ github.ref }}
-  cancel-in-progress: false
+  group: port-heaven-pages-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  plan:
+    name: Select checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      lint: ${{ steps.plan.outputs.lint }}
+      manifest: ${{ steps.plan.outputs.manifest }}
+      integrity: ${{ steps.plan.outputs.integrity }}
+      build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
+      grep: ${{ steps.plan.outputs.grep }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Find the last published revision or PR base
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base="$PR_BASE"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            endpoint="repos/$GITHUB_REPOSITORY/deployments"
+            deployment=$(gh api "$endpoint?environment=github-pages&per_page=1" --jq '.[0] // empty' || true)
+            id=$(jq -r '.id // empty' <<< "$deployment")
+            if [[ -n "$id" ]]; then
+              status=$(gh api "$endpoint/$id/statuses" --jq '.[0] | select(.state=="success" and (.environment_url // "") != "") | .state' || true)
+              if [[ "$status" == success ]]; then base=$(jq -r '.sha' <<< "$deployment"); fi
+            fi
+          fi
+          if [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git fetch --no-tags --depth=1 --filter=blob:none origin "$base"; then
+            echo "sha=$base" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Select stages and scenarios
+        id: plan
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: node scripts/select-checks.mjs
+
   prepare:
+    needs: plan
+    if: needs.plan.outputs.integrity == 'true'
     name: Prepare shared translations
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -75,7 +124,8 @@ jobs:
           retention-days: 1
 
   lint:
-    name: Lint
+    needs: plan
+    name: Formatting, lint and manifest
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -90,11 +140,23 @@ jobs:
         run: npm ci
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
+      - name: Check documentation and version formatting
+        if: needs.plan.outputs.lint != 'true'
+        run: npx --no-install prettier --check README.md package.json
       - name: Check formatting
+        if: needs.plan.outputs.lint == 'true'
         continue-on-error: true
         run: npm run format:check
       - name: Lint
+        if: needs.plan.outputs.lint == 'true'
         run: npm run lint
+      - name: Verify admin manifest generation
+        if: needs.plan.outputs.manifest == 'true'
+        run: |
+          node scripts/generate-content-manifest.mjs
+          if [[ "${{ needs.plan.outputs.build }}" != true ]]; then
+            git diff --exit-code --quiet -- content-manifest.json
+          fi
 
   integrity:
     name: Integrity and Lighthouse reporting tests
@@ -123,11 +185,12 @@ jobs:
         run: npm run test:integrity
       - name: Test Lighthouse reporting and page discovery
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test scripts/check-lighthouse.test.mjs
+        run: node --test scripts/check-lighthouse.test.mjs scripts/select-checks.test.mjs
 
   build:
     name: Build the site once
-    needs: prepare
+    needs: [plan, prepare]
+    if: needs.plan.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -169,7 +232,7 @@ jobs:
 
   smoke:
     name: Browser tests — ${{ matrix.project }}
-    needs: [prepare, build]
+    needs: [plan, prepare, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     container:
@@ -205,7 +268,8 @@ jobs:
         id: tests
         env:
           PLAYWRIGHT_PROJECT: ${{ matrix.project }}
-        run: npm run test:e2e -- --project="$PLAYWRIGHT_PROJECT"
+          TEST_FILTER: ${{ needs.plan.outputs.grep }}
+        run: npm run test:e2e -- --project="$PLAYWRIGHT_PROJECT" --grep="$TEST_FILTER"
       - name: Save failed-test traces, screenshots and media events
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -216,8 +280,8 @@ jobs:
           retention-days: 7
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: [lint, integrity, build, smoke]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.plan.outputs.publish == 'true'
+    needs: [plan, lint, integrity, build, smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -263,10 +327,19 @@ jobs:
     if: needs.deploy.outputs.url != ''
     name: Audit published pages
     needs: [build, deploy]
-    uses: ./.github/workflows/lighthouse.yml
-    with:
-      url: ${{ needs.deploy.outputs.url }}
-      pages: ${{ needs.build.outputs.pages }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start an independent audit for this deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_URL: ${{ needs.deploy.outputs.url }}
+          PAGES: ${{ needs.build.outputs.pages }}
+        run: |
+          gh workflow run lighthouse.yml --repo "$GITHUB_REPOSITORY" --ref master \
+            -f revision="$GITHUB_SHA" -f url="$SITE_URL" -f pages="$PAGES"
 
   content-manifest:
     name: Refresh admin content manifest

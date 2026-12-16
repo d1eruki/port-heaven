@@ -1,8 +1,12 @@
 name: Lighthouse site audit
 
 on:
-  workflow_call:
+  workflow_dispatch:
     inputs:
+      revision:
+        description: Published commit
+        required: true
+        type: string
       url:
         description: Published site root from the deployment
         required: true
@@ -14,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  deployments: read
 
 jobs:
   audit:
@@ -27,6 +32,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -44,6 +52,16 @@ jobs:
           LIGHTHOUSE_MODULES: ${{ runner.temp }}/port-heaven-lighthouse/node_modules
           LIGHTHOUSE_REPORTS: ${{ runner.temp }}/port-heaven-lighthouse-reports/${{ matrix.id }}
         run: node scripts/check-lighthouse.mjs
+      - name: Confirm the audited revision is still published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ inputs.revision }}
+        run: |
+          published=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].sha')
+          if [[ "$published" != "$REVISION" ]]; then
+            echo "::error::Deployment changed during audit. Measurements may span revisions."
+            exit 1
+          fi
       - name: Save HTML, JSON and summary reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
