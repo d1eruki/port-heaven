@@ -4,7 +4,7 @@ import { basename, extname, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { babelParse } from "vue/compiler-sfc";
 import { scanSources } from "@d1eruki/content-manifest";
-import { humanize, imageExtension } from "@d1eruki/content-manifest/scan-sources";
+import { imageExtension } from "@d1eruki/content-manifest/scan-sources";
 
 const sectionTitles = {
   hero: "Первый экран",
@@ -12,10 +12,11 @@ const sectionTitles = {
   projects: "Проекты",
   designs: "Макеты",
   creatives: "Креативы",
-  pricing: "Стоимость",
   reviews: "Отзывы",
-  footer: "Подвал",
-  shared: "Общие элементы",
+  pricing: "Стоимость",
+  buttons: "Кнопки",
+  privacy: "Конфиденциальность",
+  seo: "Поисковая выдача",
 };
 
 async function loadSiteData(root) {
@@ -75,90 +76,70 @@ export async function portHeavenFields(root) {
     readFileSync(new URL("../src/locales/ru.json", import.meta.url), "utf8"),
   );
 
-  function add(key, section, group, type, sourceValue) {
-    fields.push({ key, section: sectionTitles[section], group, type, sourceValue });
-  }
-
-  function collect(value, path, section, group) {
-    if (typeof value === "string") {
-      add(`ru.${path.join(".")}`, section, group, "text", value);
+  function add(key, block, type, sourceValue, imageKey) {
+    const field = { key, type, sourceValue, imageKey };
+    if (block === "header" || block === "footer") {
+      fields.push({
+        ...field,
+        landmark: block,
+        section: block === "header" ? "Шапка" : "Подвал",
+        group: "",
+      });
       return;
     }
-    if (value && typeof value === "object") {
-      for (const [key, child] of Object.entries(value))
-        collect(child, [...path, key], section, group);
+    if (!Object.hasOwn(sectionTitles, block)) throw new Error(`Unknown block for ${key}`);
+    fields.push({ ...field, pagePath: "/", section: "Главная", group: sectionTitles[block] });
+  }
+
+  function blockFor([key, part]) {
+    switch (key) {
+      case "brand":
+        return part === "logo" ? "footer" : "hero";
+      case "heroClicker":
+        return "hero";
+      case "menu":
+        return part;
+      case "navigation":
+      case "notices":
+      case "lang-toggle":
+      case "theme-toggle":
+      case "effects-toggle":
+      case "dev-mode-toggle":
+        return "header";
+      case "contacts":
+        return "footer";
+      case "buttons":
+        if (part === "toTop") return "header";
+        return part === "open" ? "buttons" : "creatives";
+      default:
+        return key;
     }
   }
 
-  for (const [key, value] of Object.entries(locale)) {
-    switch (key) {
-      case "brand":
-      case "heroClicker":
-        collect(value, [key], "hero", "Тексты");
-        break;
-      case "menu":
-        for (const [section, copy] of Object.entries(value)) {
-          collect(
-            copy,
-            [key, section],
-            sectionTitles[section] ? section : "shared",
-            "Тексты раздела",
-          );
-        }
-        break;
-      case "projects":
-      case "designs":
-        for (const [id, entry] of Object.entries(value)) {
-          collect(
-            entry,
-            [key, id],
-            key,
-            entry.title || (id === "buttons" ? "Кнопки карточек" : humanize(id)),
-          );
-        }
-        break;
-      case "pricing":
-        for (const [id, entry] of Object.entries(value.plans)) {
-          collect(entry, [key, "plans", id], key, entry.title || humanize(id));
-        }
-        for (const [id, entry] of Object.entries(value)) {
-          if (id !== "plans") collect(entry, [key, id], key, "Общие тексты");
-        }
-        break;
-      case "contacts":
-        collect(value, [key], "footer", "Контакты");
-        break;
-      default:
-        collect(
-          value,
-          [key],
-          "shared",
-          {
-            buttons: "Кнопки",
-            navigation: "Навигация",
-            notices: "Уведомления",
-            privacy: "Конфиденциальность",
-            seo: "Поисковая выдача",
-          }[key] ?? "Настройки отображения",
-        );
+  function collect(value, path) {
+    if (typeof value === "string") {
+      add(`ru.${path.join(".")}`, blockFor(path), "text", value);
+    } else if (value && typeof value === "object") {
+      for (const [key, child] of Object.entries(value)) collect(child, [...path, key]);
     }
   }
+  collect(locale, []);
 
   const [{ projects }, { createReviews }] = await loadSiteData(root);
 
   for (const { titleKey, cover } of projects) {
     if (!cover) continue;
     const [, id] = titleKey.split(".");
-    add(`image.project.${id}.cover`, "projects", locale.projects[id].title, "image", cover.src);
+    add(`image.project.${id}.cover`, "projects", "image", cover.src);
   }
 
   for (const { src, alt } of createReviews().sort((first, second) =>
     first.src.localeCompare(second.src, "en"),
   )) {
     const id = basename(src, extname(src));
-    const group = alt.split(":")[0];
-    add(`image.review.${id}`, "reviews", group, "image", src);
-    add(`text.review.${id}.alt`, "reviews", group, "text", alt);
+    const imageKey = `image.review.${id}`;
+    add(imageKey, "reviews", "image", src);
+    add(`text.review.${id}.alt`, "reviews", "text", alt, imageKey);
   }
 
   const creativeAssetSource = "src/js/data/creative-assets.js";
@@ -178,7 +159,9 @@ export async function portHeavenFields(root) {
   for (const path of paths) {
     const filename = basename(path, extname(path));
     const id = creativeAliases.get(filename) ?? filename;
-    add(`image.creative.${id}`, "creatives", humanize(filename), "image", path);
+    add(`image.creative.${id}`, "creatives", "image", path);
   }
-  return fields;
+  const order = Object.values(sectionTitles);
+  const rank = (field) => (field.landmark ? order.length : order.indexOf(field.group));
+  return fields.sort((a, b) => rank(a) - rank(b));
 }
