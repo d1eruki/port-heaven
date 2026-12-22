@@ -42,39 +42,45 @@ const runFeature = async (name, load, initialize) => {
 
 const initDesktopEffects = () => {
   const media = gsap.matchMedia();
-  media.add({
-    desktop: `(min-width: ${getBreakpointPx("lg")}px)`,
-    finePointer: "(pointer: fine)",
-  }, ({ conditions }) => {
-    if (!conditions.desktop) return;
-    let disposed = false;
-    const cleanups = [];
-    const activate = (initialize) => (module) => {
-      if (disposed) return;
-      const cleanup = initialize(module);
-      if (typeof cleanup === "function") cleanups.push(cleanup);
-    };
+  media.add(
+    {
+      desktop: `(min-width: ${getBreakpointPx("lg")}px)`,
+      finePointer: "(pointer: fine)",
+    },
+    ({ conditions }) => {
+      if (!conditions.desktop) return;
+      let disposed = false;
+      const cleanups = [];
+      const activate = (initialize) => (module) => {
+        if (disposed) return;
+        const cleanup = initialize(module);
+        if (typeof cleanup === "function") cleanups.push(cleanup);
+      };
 
-    const loadTilt = async () => {
-      const module = await import("../libraries/vanilla-tilt");
-      await new Promise(requestAnimationFrame);
-      await nextTick();
-      return module;
-    };
-    void runFeature(
-      "card tilt",
-      loadTilt,
-      activate((module) => module.initVanillaTilt()),
-    );
-    if (conditions.finePointer) {
-      void runFeature("cursor", () => import("../features/effects/cursor"),
-        activate((module) => module.initCursor()));
-    }
-    return () => {
-      disposed = true;
-      cleanups.forEach((cleanup) => cleanup());
-    };
-  });
+      const loadTilt = async () => {
+        const module = await import("../libraries/vanilla-tilt");
+        await new Promise(requestAnimationFrame);
+        await nextTick();
+        return module;
+      };
+      void runFeature(
+        "card tilt",
+        loadTilt,
+        activate((module) => module.initVanillaTilt()),
+      );
+      if (conditions.finePointer) {
+        void runFeature(
+          "cursor",
+          () => import("../features/effects/cursor"),
+          activate((module) => module.initCursor()),
+        );
+      }
+      return () => {
+        disposed = true;
+        cleanups.forEach((cleanup) => cleanup());
+      };
+    },
+  );
   if (import.meta.hot) import.meta.hot.dispose(() => media.revert());
 };
 
@@ -98,21 +104,48 @@ export const initFeatures = async () => {
   if (effectsOn) {
     initDesktopEffects();
     await Promise.all([
-      runFeature("about reveal", () => ({}), () => initAboutReveal()),
-      runFeature("active design", () => ({}), () => initDesignActive()),
-      runFeature("creative parallax", () => import("../features/effects/creative-parallax"),
-        (module) => onReady(module.initCreativeParallax)),
-      runFeature("horizontal scroll", () => import("../features/navigation/horizontal-scroll"),
-        (module) => module.initHorizontalScroll()),
-      runFeature("progress bar", () => import("../features/navigation/progress-bar"),
-        (module) => module.initProgressBar()),
-      runFeature("section snap", () => import("../features/navigation/section-snap"),
-        (module) => module.initSectionSnap()),
-      runFeature("reviews", () => import("../features/effects/reviews"),
-        (module) => onReady(module.initReviews)),
+      runFeature(
+        "about reveal",
+        () => ({}),
+        () => initAboutReveal(),
+      ),
+      runFeature(
+        "active design",
+        () => ({}),
+        () => initDesignActive(),
+      ),
+      runFeature(
+        "creative parallax",
+        () => import("../features/effects/creative-parallax"),
+        (module) => onReady(module.initCreativeParallax),
+      ),
+      runFeature(
+        "horizontal scroll",
+        () => import("../features/navigation/horizontal-scroll"),
+        (module) => module.initHorizontalScroll(),
+      ),
+      runFeature(
+        "progress bar",
+        () => import("../features/navigation/progress-bar"),
+        (module) => module.initProgressBar(),
+      ),
+      runFeature(
+        "section snap",
+        () => import("../features/navigation/section-snap"),
+        (module) => module.initSectionSnap(),
+      ),
+      runFeature(
+        "reviews",
+        () => import("../features/effects/reviews"),
+        (module) => onReady(module.initReviews),
+      ),
     ]);
   } else {
-    await runFeature("no-effects styles", () => import("../../styles/no-effects.css"), () => {});
+    await runFeature(
+      "no-effects styles",
+      () => import("../../styles/no-effects.css"),
+      () => {},
+    );
   }
 
   await document.fonts?.ready?.catch(() => {});
@@ -133,10 +166,11 @@ export const initFeatures = async () => {
     if (target) {
       const smoother = getScrollSmoother();
       if (smoother) smoother.scrollTo(target, false, "top top");
-      else window.scrollTo({
-        top: target.getBoundingClientRect().top + window.scrollY,
-        behavior: "instant",
-      });
+      else
+        window.scrollTo({
+          top: target.getBoundingClientRect().top + window.scrollY,
+          behavior: "instant",
+        });
     }
   }
 

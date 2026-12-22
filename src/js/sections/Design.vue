@@ -7,10 +7,17 @@
   >
     <div
       id="design-viewport"
-      class="min-w-0 p-section max-lg:pt-section-gap max-lg:pb-0 max-lg:flex max-lg:min-h-svh max-lg:flex-col max-lg:gap-content effects:lg:h-dvh"
+      class="min-w-0 p-section max-lg:flex max-lg:min-h-svh max-lg:flex-col max-lg:gap-content max-lg:pt-section-gap max-lg:pb-0 effects:lg:h-dvh"
     >
-      <div class="grid min-w-0 shrink-0 gap-related rounded-4xl bg-inverse p-panel text-on-inverse lg:hidden">
-        <h2 id="design-heading-mobile" class="text-left">{{ t("menu.designs.title") }}</h2>
+      <div
+        class="grid min-w-0 shrink-0 gap-related rounded-4xl bg-inverse p-panel text-on-inverse lg:hidden"
+      >
+        <h2
+          id="design-heading-mobile"
+          class="text-left"
+        >
+          {{ t("menu.designs.title") }}
+        </h2>
         <MenuDescription :menu-desc="t('menu.designs.description')" />
       </div>
       <div class="min-w-0 max-lg:flex max-lg:flex-1 max-lg:flex-col max-lg:gap-2 effects:lg:h-full">
@@ -23,10 +30,13 @@
               data-design-intro
               class="col-span-1 hidden w-full min-w-0 shrink-0 content-center gap-related rounded-4xl bg-inverse p-panel text-on-inverse lg:grid lg:rounded-none lg:bg-canvas lg:text-primary"
             >
-              <h2 id="design-heading" class="text-left">{{ t("menu.designs.title") }}</h2>
-              <MenuDescription
-                :menu-desc="t('menu.designs.description')"
-              />
+              <h2
+                id="design-heading"
+                class="text-left"
+              >
+                {{ t("menu.designs.title") }}
+              </h2>
+              <MenuDescription :menu-desc="t('menu.designs.description')" />
             </div>
             <DesignCard
               v-for="design in translatedDesigns"

@@ -70,7 +70,8 @@ export const initCursor = () => {
   };
   listen(document, "pointermove", onPointerMove, { passive: true });
 
-  listen(document, 
+  listen(
+    document,
     "pointerenter",
     (e) => {
       moveTo(e.clientX, e.clientY);
@@ -80,7 +81,8 @@ export const initCursor = () => {
   );
 
   // Обновляем активность при смене ховера
-  listen(document, 
+  listen(
+    document,
     "pointerover",
     (e) => {
       if (!initialized) moveTo(e.clientX, e.clientY);
@@ -89,7 +91,8 @@ export const initCursor = () => {
     { passive: true },
   );
 
-  listen(document, 
+  listen(
+    document,
     "pointerout",
     (e) => {
       updateActive(e.relatedTarget || document.body);
@@ -97,7 +100,8 @@ export const initCursor = () => {
     { passive: true },
   );
 
-  listen(document, 
+  listen(
+    document,
     "mousemove",
     (e) => {
       if (!initialized) moveTo(e.clientX, e.clientY);
@@ -105,7 +109,8 @@ export const initCursor = () => {
     { passive: true, once: true },
   );
 
-  listen(document, 
+  listen(
+    document,
     "pointerleave",
     () => {
       cursor.style.opacity = "0";

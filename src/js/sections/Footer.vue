@@ -28,7 +28,9 @@
         class="block h-auto w-full -rotate-12"
       />
     </picture>
-    <div class="flex max-w-full min-w-0 flex-col items-baseline gap-related lg:flex-row lg:gap-content">
+    <div
+      class="flex max-w-full min-w-0 flex-col items-baseline gap-related lg:flex-row lg:gap-content"
+    >
       <a
         class="group relative w-auto font-heading text-link hover:text-link-hover"
         href="https://t.me/d1eruki"
@@ -69,9 +71,7 @@
       </a>
       <MenuDescription :menu-desc="t('menu.footer.description')" />
     </div>
-    <div
-      class="relative z-1 flex w-full justify-center"
-    >
+    <div class="relative z-1 flex w-full justify-center">
       <div
         ref="footerLogoRef"
         class="inline-block w-max max-w-none font-heading text-5xl leading-none font-black text-nowrap text-accent lowercase"

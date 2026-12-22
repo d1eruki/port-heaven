@@ -5,7 +5,7 @@
     :data-design-name="designName"
     target="_blank"
     rel="noopener noreferrer"
-    class="group w-full min-w-0 shrink-0 overflow-hidden rounded-4xl text-primary max-lg:min-h-0 max-lg:bg-canvas effects:max-lg:transition-colors effects:max-lg:duration-300 effects:max-lg:ease-in-out lg:hover:bg-design-card-active lg:hover:text-on-design-card-active lg:hover:z-51 max-lg:[&.design-active]:bg-design-card-active max-lg:[&.design-active]:text-on-design-card-active"
+    class="group w-full min-w-0 shrink-0 overflow-hidden rounded-4xl text-primary max-lg:min-h-0 max-lg:bg-canvas lg:hover:z-51 lg:hover:bg-design-card-active lg:hover:text-on-design-card-active effects:max-lg:transition-colors effects:max-lg:duration-300 effects:max-lg:ease-in-out max-lg:[&.design-active]:bg-design-card-active max-lg:[&.design-active]:text-on-design-card-active"
   >
     <div
       class="anim-extrude relative z-10 grid gap-related p-panel max-lg:flex max-lg:h-full max-lg:min-h-0 max-lg:flex-col max-lg:overflow-y-auto lg:h-full lg:grid-rows-[50%] lg:items-center no-effects:lg:hover:transform-none"

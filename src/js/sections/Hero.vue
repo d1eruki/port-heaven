@@ -47,7 +47,7 @@
             type="button"
             :disabled="!effectsEnabled"
             :aria-label="t('heroClicker.action')"
-            class="absolute top-1/2 left-1/2 z-1 block aspect-3/4 w-[max(100%,calc(var(--hero-height)*3/4))] -translate-1/2 border-0 bg-transparent p-0 select-none enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-lg:pointer-events-none"
+            class="absolute top-1/2 left-1/2 z-1 block aspect-3/4 w-[max(100%,calc(var(--hero-height)*3/4))] -translate-1/2 border-0 bg-transparent p-0 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent enabled:cursor-pointer max-lg:pointer-events-none"
             @pointerenter="onHeroPointerEnter"
             @pointerleave="onHeroPointerLeave"
             @click="onHeroKeyboardClick"
@@ -57,7 +57,11 @@
               class="pointer-events-none absolute inset-0 size-full"
               aria-hidden="true"
             >
-              <image :href="heroEyesWhiteImage" width="1086" height="1448" />
+              <image
+                :href="heroEyesWhiteImage"
+                width="1086"
+                height="1448"
+              />
               <image
                 v-for="eye in heroEyes"
                 :key="eye.name"
@@ -123,7 +127,7 @@
         class="pointer-events-none absolute inset-x-10 bottom-26 z-1 h-0"
       >
         <p
-          class="absolute bottom-0 left-full w-max origin-bottom-left -rotate-90 scale-200 text-center font-heading text-feature-stat leading-none font-black text-link/50 tabular-nums [text-box:trim-both_cap_alphabetic]"
+          class="absolute bottom-0 left-full w-max origin-bottom-left scale-200 -rotate-90 text-center font-heading text-feature-stat leading-none font-black text-link/50 tabular-nums [text-box:trim-both_cap_alphabetic]"
         >
           {{ clicks === 67 ? "сикс севен" : clicks }}
         </p>
@@ -335,9 +339,11 @@ watch(canTrackEyes, (enabled, _previous, onCleanup) => {
     [window, "resize", resetGaze],
     [document.documentElement, "pointerleave", onGazePointerLeave],
   ];
-  for (const [target, type, listener] of listeners) target.addEventListener(type, listener, options);
+  for (const [target, type, listener] of listeners)
+    target.addEventListener(type, listener, options);
   onCleanup(() => {
-    for (const [target, type, listener] of listeners) target.removeEventListener(type, listener, options);
+    for (const [target, type, listener] of listeners)
+      target.removeEventListener(type, listener, options);
     resetGaze();
   });
 });
@@ -371,12 +377,13 @@ watch(
   (enabled) => {
     stopHeroPulse();
     if (!enabled || !heroPulseRef.value) return;
-    introPulse = gsap.timeline({
-      delay: hasPlayedIntroPulse ? 10 : 0,
-      repeat: -1,
-      repeatDelay: 9.1,
-      defaults: { ease: "sine.inOut" },
-    })
+    introPulse = gsap
+      .timeline({
+        delay: hasPlayedIntroPulse ? 10 : 0,
+        repeat: -1,
+        repeatDelay: 9.1,
+        defaults: { ease: "sine.inOut" },
+      })
       .to(heroPulseRef.value, { scale: 1.04, duration: 0.162 })
       .to(heroPulseRef.value, { scale: 1, duration: 0.162 })
       .to(heroPulseRef.value, { scale: 1.025, duration: 0.144 })

@@ -89,14 +89,15 @@ watch(
       gsap.set(menu, { autoAlpha: 0, yPercent: -100 });
       gsap.set(name, { autoAlpha: 0, y: 40 });
       gsap.set([character, dots], { autoAlpha: 0 });
-      introTimeline = gsap.timeline({
-        paused: documentVisibility.value !== "visible" || !isHeroInView.value,
-        defaults: { ease: "power3.out" },
-        onComplete: () => {
-          hasCompletedIntro = true;
-          heroRef.value?.completeIntro();
-        },
-      })
+      introTimeline = gsap
+        .timeline({
+          paused: documentVisibility.value !== "visible" || !isHeroInView.value,
+          defaults: { ease: "power3.out" },
+          onComplete: () => {
+            hasCompletedIntro = true;
+            heroRef.value?.completeIntro();
+          },
+        })
         .to(menu, { autoAlpha: 1, yPercent: 0, duration: 0.5 })
         .to(name, { autoAlpha: 1, y: 0, duration: 0.4 })
         .addLabel("character")

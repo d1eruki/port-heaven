@@ -24,7 +24,11 @@
   --text-pricing-title-lg: clamp(8rem, 23vw, 22rem);
   --text-feature-stat: clamp(5rem, 20vw, 8rem);
   --text-heading-xl: clamp(3rem, min(12vw, calc(var(--breakpoint-3xl) * 0.12)), 20rem);
-  --text-heading-xl--line-height: clamp(2.5rem, min(10vw, calc(var(--breakpoint-3xl) * 0.1)), 16rem);
+  --text-heading-xl--line-height: clamp(
+    2.5rem,
+    min(10vw, calc(var(--breakpoint-3xl) * 0.1)),
+    16rem
+  );
   --text-heading-lg: clamp(1.75rem, min(3vw, calc(var(--breakpoint-3xl) * 0.03)), 6rem);
   --text-heading-md: clamp(1.5rem, min(2.5vw, calc(var(--breakpoint-3xl) * 0.025)), 4.5rem);
   --text-heading-sm: clamp(1.25rem, min(2vw, calc(var(--breakpoint-3xl) * 0.02)), 3rem);

@@ -28,10 +28,13 @@ export const createMediaCache = ({ directory, versions }) => {
           await mkdir(directory, { recursive: true });
           const temporary = `${file}.${randomUUID()}.tmp`;
           try {
-            await writeFile(temporary, JSON.stringify({
-              digest: digest(result),
-              content: result.toString("base64"),
-            }));
+            await writeFile(
+              temporary,
+              JSON.stringify({
+                digest: digest(result),
+                content: result.toString("base64"),
+              }),
+            );
             await rename(temporary, file);
           } finally {
             await rm(temporary, { force: true });
@@ -45,9 +48,11 @@ export const createMediaCache = ({ directory, versions }) => {
     },
     async prune() {
       const files = await readdir(directory).catch(() => []);
-      await Promise.all(files.filter((file) =>
-        /^[a-f0-9]{64}\.json$/.test(file) && !pending.has(file.slice(0, -5)),
-      ).map((file) => rm(path.join(directory, file), { force: true })));
+      await Promise.all(
+        files
+          .filter((file) => /^[a-f0-9]{64}\.json$/.test(file) && !pending.has(file.slice(0, -5)))
+          .map((file) => rm(path.join(directory, file), { force: true })),
+      );
     },
   };
 };
