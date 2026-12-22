@@ -1,6 +1,6 @@
 {
   "name": "port-heaven",
-  "version": "9.36.11",
+  "version": "9.36.12",
   "type": "module",
   "main": "index.js",
   "description": "",
@@ -9,7 +9,8 @@
   "license": "ISC",
   "directories": {},
   "engines": {
-    "node": ">=24.22.1 <25"
+    "node": "26.x",
+    "npm": "11.x"
   },
   "allowScripts": {
     "ffmpeg-static@5.3.0": true
@@ -32,34 +33,40 @@
     "@eslint/js": "^10.0.1",
     "@iconify-json/eva": "^1.2.3",
     "@iconify-json/ic": "^1.2.4",
-    "@iconify-json/simple-icons": "^1.2.103",
+    "@iconify-json/simple-icons": "^1.2.107",
     "@iconify/tailwind4": "^1.2.3",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
-    "@vitejs/plugin-vue": "^6.0.11",
-    "@vue/compiler-sfc": "^3.5.46",
-    "eslint": "^10.15.0",
-    "eslint-plugin-vue": "^10.12.1",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/compiler-sfc": "^3.5.48",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
     "ffmpeg-static": "^5.3.0",
-    "globals": "^17.14.0",
-    "postcss": "^8.5.33",
-    "prettier": "^3.10.1",
+    "globals": "^17.15.1",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typograf": "^7.9.1",
-    "vite": "^8.3.8",
-    "vue-eslint-parser": "^10.4.2",
+    "vite": "^8.4.5",
+    "vue-eslint-parser": "^10.5.1",
     "wawoff2": "^2.0.1"
   },
   "dependencies": {
     "@number-flow/vue": "^0.5.2",
-    "@vueuse/core": "^15.0.0",
-    "fitty": "^2.4.2",
+    "@vueuse/core": "^15.1.0",
+    "fitty": "^2.4.3",
     "gsap": "^3.15.1",
-    "reka-ui": "^2.11.0",
+    "reka-ui": "^2.12.0",
     "vanilla-tilt": "^1.8.1",
-    "vue": "^3.5.46",
-    "vue-i18n": "^11.4.23"
+    "vue": "^3.5.48",
+    "vue-i18n": "^11.5.3"
+  },
+  "overrides": {
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    }
   }
 }

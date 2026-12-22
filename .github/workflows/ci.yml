@@ -298,6 +298,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     environment:
@@ -321,6 +322,7 @@ jobs:
           artifact-ids: ${{ needs.build.outputs.site }}
           path: dist
       - name: Upload GitHub Pages artifact
+        id: pages_archive
         if: steps.current.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@v5.0.0
         with:
@@ -328,6 +330,24 @@ jobs:
       - name: Configure GitHub Pages
         if: steps.current.outputs.deploy == 'true'
         uses: actions/configure-pages@v6.0.0
+      - name: Wait for the uploaded Pages artifact
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.pages_archive.outputs.artifact_id }}
+        run: |
+          set -eo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages"
+          for attempt in {1..12}; do
+            if gh api "$endpoint" | jq -e --arg id "$ARTIFACT_ID" '
+              [.artifacts[] | select(.name == "github-pages" and .expired == false)] |
+              length == 1 and (.[0].id | tostring) == $id and .[0].size_in_bytes > 0
+            ' >/dev/null; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::Pages artifact $ARTIFACT_ID is unavailable or ambiguous"
+          exit 1
       - name: Deploy to GitHub Pages
         if: steps.current.outputs.deploy == 'true'
         id: deployment

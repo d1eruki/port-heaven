@@ -156,6 +156,7 @@ jobs:
     permissions:
       contents: write
       packages: read
+      actions: read
       pages: write
       id-token: write
     environment:
@@ -238,6 +239,7 @@ jobs:
           PUBLISH_ARTIFACT_KEY: ${{ secrets.PUBLISH_ARTIFACT_KEY }}
         run: node scripts/apply-admin-publication.mjs open site "$RUNNER_TEMP/admin-site-encrypted" "$RUNNER_TEMP/admin-site"
       - name: Upload the GitHub Pages artifact
+        id: pages_archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: github-pages
@@ -246,6 +248,23 @@ jobs:
           retention-days: 1
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Wait for the uploaded Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.pages_archive.outputs.artifact-id }}
+        run: |
+          set -eo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages"
+          for attempt in {1..12}; do
+            if gh api "$endpoint" | jq -e --arg id "$ARTIFACT_ID" '
+              [.artifacts[] | select(.name == "github-pages" and .expired == false)] |
+              length == 1 and (.[0].id | tostring) == $id and .[0].size_in_bytes > 0
+            ' >/dev/null; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::Pages artifact $ARTIFACT_ID is unavailable or ambiguous"
+          exit 1
       - name: Check revision before deployment
         run: test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f 1)" = "$(git rev-parse HEAD)"
       - name: Deploy the validated site

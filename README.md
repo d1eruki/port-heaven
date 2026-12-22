@@ -2,7 +2,7 @@
 
 Personal portfolio showcasing frontend skills and experiments.
 
-Version `9.36.11`.
+Version `9.36.12`.
 
 ## Stack
 
@@ -13,7 +13,7 @@ Version `9.36.11`.
 
 ## Admin content manifest
 
-Before installing dependencies, set `NODE_AUTH_TOKEN` to a GitHub token with the `read:packages` scope. GitHub Actions uses its built-in repository token.
+Use Node.js 26.x and npm 11.x. Before installing dependencies, set `NODE_AUTH_TOKEN` to a GitHub token with the `read:packages` scope. GitHub Actions uses its built-in repository token.
 
 `node scripts/generate-content-manifest.mjs` uses the shared `@d1eruki/content-manifest` package to generate `content-manifest.json` from the Russian locale, existing project and review data, and the creative gallery images. Paths point to the original images in the repository. Existing edited values are carried forward by field key. Builds regenerate the manifest before Vite starts. Commit it with the source changes and run `npm run content` to refresh it separately.
 

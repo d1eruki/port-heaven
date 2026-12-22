@@ -44,7 +44,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Install audit tools outside the project
-        run: npm install --prefix "$RUNNER_TEMP/port-heaven-lighthouse" --no-package-lock --no-audit --no-fund lighthouse@13.8.0
+        run: npm install --prefix "$RUNNER_TEMP/port-heaven-lighthouse" --no-package-lock --no-audit --no-fund lighthouse@13.9.1
       - name: Locate Chrome
         run: |
           echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
