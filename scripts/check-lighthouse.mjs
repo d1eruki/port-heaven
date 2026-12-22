@@ -48,26 +48,45 @@ export function pageUrl(site, page) {
   return url.href;
 }
 
+const devices = {
+  mobile: [390, 844, 3, 4, 150, 1638],
+  tablet: [820, 1180, 2, 2, 100, 4096],
+  desktop: [1440, 900, 1, 1, 40, 10240],
+};
+
 export function profileConfig(profile, desktop, mobileUserAgent) {
-  if (profile === "desktop") return desktop;
-  if (profile === "mobile") return { extends: "lighthouse:default" };
-  if (profile !== "tablet") throw new Error(`Неизвестный профиль: ${profile}`);
-  // У Lighthouse нет отдельного планшетного профиля: мобильная модель CPU/сети,
-  // планшетный экран и Android user agent без телефонного маркера Mobile.
+  if (!Object.hasOwn(devices, profile)) throw new Error("Unknown profile: " + profile);
+  const [width, height, deviceScaleFactor, cpuSlowdownMultiplier, rttMs, throughputKbps] =
+    devices[profile];
+  const mobile = profile !== "desktop";
+  const base = mobile ? { extends: "lighthouse:default" } : desktop;
   return {
-    extends: "lighthouse:default",
+    ...base,
     settings: {
-      formFactor: "mobile",
-      screenEmulation: {
-        mobile: true,
-        width: 768,
-        height: 1024,
-        deviceScaleFactor: 2,
-        disabled: false,
-      },
-      emulatedUserAgent: mobileUserAgent.replace(" Mobile ", " "),
+      ...base.settings,
+      formFactor: mobile ? "mobile" : "desktop",
+      screenEmulation: { mobile, width, height, deviceScaleFactor, disabled: false },
+      emulatedUserAgent:
+        profile === "tablet"
+          ? mobileUserAgent.replace(" Mobile ", " ")
+          : mobile
+            ? mobileUserAgent
+            : desktop.settings.emulatedUserAgent,
+      throttlingMethod: "simulate",
+      throttling: { cpuSlowdownMultiplier, rttMs, throughputKbps },
     },
   };
+}
+
+function checkProfile(actual, expected) {
+  for (const key of ["screenEmulation", "throttling"]) {
+    for (const [field, value] of Object.entries(expected[key])) {
+      if (actual[key][field] !== value) throw new Error("Profile mismatch: " + key + "." + field);
+    }
+  }
+  for (const key of ["formFactor", "emulatedUserAgent", "throttlingMethod"]) {
+    if (actual[key] !== expected[key]) throw new Error("Profile mismatch: " + key);
+  }
 }
 
 function median(values) {
@@ -96,8 +115,8 @@ export async function summarizeReports(directory, url) {
   const lines = [
     `# Lighthouse: ${url}`,
     "",
-    "Эмуляция Chrome: телефон 412×823, планшет 768×1024, компьютер 1350×940.",
-    "Телефон и планшет используют мобильную модель CPU/сети Lighthouse; компьютер — стандартный desktop-профиль.",
+    "Эмуляция Chrome: телефон 390×844, планшет 820×1180, компьютер 1440×900.",
+    "CPU ×4/×2/×1, задержка 150/100/40 мс, скорость 1638/4096/10240 Кбит/с.",
     "Каждый профиль измеряется трижды, последовательно, в новом Chrome с холодным кешем и без сохранённого согласия на аналитику.",
     "",
     `| ${columns.join(" | ")} |`,
@@ -190,6 +209,7 @@ async function collect(directory, url) {
           chromePath: process.env.CHROME_PATH,
           chromeFlags: ["--headless", "--no-sandbox", "--disable-extensions"],
         });
+        const config = profileConfig(profile, desktop, userAgents.mobile);
         const result = await lighthouse(
           url,
           {
@@ -198,9 +218,10 @@ async function collect(directory, url) {
             logLevel: "error",
             onlyCategories: categories,
           },
-          profileConfig(profile, desktop, userAgents.mobile),
+          config,
         );
         if (!result) throw new Error("Lighthouse не вернул результат");
+        checkProfile(result.lhr.configSettings, config.settings);
         await writeFile(resolve(directory, `${name}.html`), result.report[0]);
         await writeFile(resolve(directory, `${name}.json`), result.report[1]);
       } catch (error) {

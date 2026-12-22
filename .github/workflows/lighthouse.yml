@@ -3,6 +3,10 @@ name: Lighthouse site audit
 on:
   workflow_dispatch:
     inputs:
+      deployment_id:
+        description: Deployment ID for content committed within the publication run
+        required: false
+        type: string
       revision:
         description: Published commit
         required: true
@@ -40,7 +44,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Install audit tools outside the project
-        run: npm install --prefix "$RUNNER_TEMP/port-heaven-lighthouse" --no-package-lock --no-audit --no-fund lighthouse@13.5.0
+        run: npm install --prefix "$RUNNER_TEMP/port-heaven-lighthouse" --no-package-lock --no-audit --no-fund lighthouse@13.8.0
       - name: Locate Chrome
         run: |
           echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
@@ -55,13 +59,20 @@ jobs:
       - name: Confirm the audited revision is still published
         env:
           GH_TOKEN: ${{ github.token }}
+          TARGET: github-pages
           REVISION: ${{ inputs.revision }}
+          DEPLOYMENT_ID: ${{ inputs.deployment_id }}
         run: |
-          published=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].sha')
-          if [[ "$published" != "$REVISION" ]]; then
-            echo "::error::Deployment changed during audit. Measurements may span revisions."
-            exit 1
+          endpoint="repos/$GITHUB_REPOSITORY/deployments"
+          latest=$(gh api "$endpoint?environment=$TARGET&per_page=1" --jq '.[0]')
+          id=$(jq -er .id <<< "$latest")
+          state=$(gh api "$endpoint/$id/statuses" --jq '.[0].state')
+          if [[ -n "$DEPLOYMENT_ID" ]]; then
+            test "$id" = "$DEPLOYMENT_ID" && test "$GITHUB_SHA" = "$REVISION" || exit 1
+          else
+            test "$(jq -r .sha <<< "$latest")" = "$REVISION"
           fi
+          test "$state" = success
       - name: Save HTML, JSON and summary reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

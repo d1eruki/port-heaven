@@ -3,7 +3,14 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { discoverPages, pageUrl, profiles, runs, summarizeReports } from "./check-lighthouse.mjs";
+import {
+  discoverPages,
+  pageUrl,
+  profileConfig,
+  profiles,
+  runs,
+  summarizeReports,
+} from "./check-lighthouse.mjs";
 
 const site = "https://example.com/port-heaven/";
 
@@ -109,4 +116,34 @@ test("missing runs, redirects, runtime errors and incomplete metrics fail the au
   assert.match(summary, /Chrome crashed/);
   assert.match(summary, /перенаправлена/);
   assert.match(summary, /неполные баллы или метрики/);
+});
+
+test("Chrome profiles use the shared display, CPU, network and user agent settings", () => {
+  const desktop = { settings: { emulatedUserAgent: "PC" } };
+  const expected = [
+    [390, 844, 3, 4, 150, 1638, "Android Mobile Safari"],
+    [820, 1180, 2, 2, 100, 4096, "Android Safari"],
+    [1440, 900, 1, 1, 40, 10240, "PC"],
+  ];
+  assert.deepEqual(profiles, ["mobile", "tablet", "desktop"]);
+  for (const [index, profile] of profiles.entries()) {
+    const { settings: s } = profileConfig(profile, desktop, "Android Mobile Safari");
+    const { width, height, deviceScaleFactor, mobile } = s.screenEmulation;
+    const { cpuSlowdownMultiplier, rttMs, throughputKbps } = s.throttling;
+    assert.equal(mobile, profile !== "desktop");
+    assert.equal(s.throttlingMethod, "simulate");
+    assert.deepEqual(
+      [
+        width,
+        height,
+        deviceScaleFactor,
+        cpuSlowdownMultiplier,
+        rttMs,
+        throughputKbps,
+        s.emulatedUserAgent,
+      ],
+      expected[index],
+    );
+  }
+  assert.throws(() => profileConfig("unknown", desktop, "Android"));
 });

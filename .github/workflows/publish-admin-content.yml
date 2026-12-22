@@ -34,7 +34,7 @@ jobs:
       - name: Check out trusted source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -51,6 +51,7 @@ jobs:
         run: |
           export PUBLICATION_STAGE_DIR="$RUNNER_TEMP/admin-input"
           node scripts/generate-content-manifest.mjs
+          git diff --exit-code --quiet -- content-manifest.json
           node scripts/apply-admin-publication.mjs apply
           echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           if [ -d "$PUBLICATION_STAGE_DIR/assets" ]; then echo "media=true" >> "$GITHUB_OUTPUT"; fi
@@ -73,6 +74,8 @@ jobs:
 
   build:
     needs: prepare
+    outputs:
+      pages: ${{ steps.routes.outputs.matrix }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -94,14 +97,14 @@ jobs:
         with:
           name: admin-publication-input
           path: ${{ runner.temp }}/admin-input-encrypted
-      - name: Decrypt publication input
-        env:
-          PUBLISH_ARTIFACT_KEY: ${{ secrets.PUBLISH_ARTIFACT_KEY }}
-        run: node scripts/apply-admin-publication.mjs open input "$RUNNER_TEMP/admin-input-encrypted" "$RUNNER_TEMP/admin-input"
       - name: Install dependencies
         run: npm ci
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
+      - name: Decrypt publication input
+        env:
+          PUBLISH_ARTIFACT_KEY: ${{ secrets.PUBLISH_ARTIFACT_KEY }}
+        run: node scripts/apply-admin-publication.mjs open input "$RUNNER_TEMP/admin-input-encrypted" "$RUNNER_TEMP/admin-input"
       - name: Decode and sanitize new images
         if: needs.prepare.outputs.media == 'true'
         run: |
@@ -112,6 +115,11 @@ jobs:
         run: |
           cp "$RUNNER_TEMP/admin-input/content-manifest.json" .
           npm run build
+          cmp "$RUNNER_TEMP/admin-input/content-manifest.json" content-manifest.json
+          test -s dist/index.html
+      - name: List published pages
+        id: routes
+        run: node scripts/check-lighthouse.mjs --list-pages
       - name: Encrypt validated images
         if: needs.prepare.outputs.media == 'true'
         env:
@@ -147,13 +155,16 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      packages: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     outputs:
+      revision: ${{ steps.commit.outputs.revision }}
       failure: ${{ steps.commit.outputs.reason }}
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Check out the selected revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -163,6 +174,10 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
+      - name: Install locked publication tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
       - name: Download the authorized manifest
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -187,6 +202,10 @@ jobs:
         id: commit
         shell: bash
         run: |
+          if [[ "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f 1)" != "$(git rev-parse HEAD)" ]]; then
+            echo reason=conflict >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
           cp "$RUNNER_TEMP/admin-input/content-manifest.json" content-manifest.json
           git add -- content-manifest.json
           if [ -d "$RUNNER_TEMP/admin-input/assets" ]; then
@@ -207,10 +226,8 @@ jobs:
               echo reason=conflict >> "$GITHUB_OUTPUT"
               exit 1
             fi
-          elif [ "$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f 1)" != "$(git rev-parse HEAD)" ]; then
-            echo reason=conflict >> "$GITHUB_OUTPUT"
-            exit 1
           fi
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Download the encrypted site
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -229,6 +246,8 @@ jobs:
           retention-days: 1
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Check revision before deployment
+        run: test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f 1)" = "$(git rev-parse HEAD)"
       - name: Deploy the validated site
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
@@ -240,6 +259,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      packages: read
     steps:
       - name: Check out trusted reporting code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -249,6 +269,10 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
+      - name: Install locked publication tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
       - name: Report the deployment
         env:
           PUBLISH_WORKFLOW_SECRET: ${{ secrets.PUBLISH_WORKFLOW_SECRET }}
@@ -260,3 +284,30 @@ jobs:
           else
             node scripts/apply-admin-publication.mjs failed
           fi
+
+  lighthouse:
+    name: Schedule independent audit
+    needs: [build, publish, report]
+    if: always() && !cancelled() && needs.publish.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+      deployments: read
+    steps:
+      - name: Audit the committed content and track this deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.publish.outputs.revision }}
+          TARGET: github-pages
+          SITE_URL: ${{ needs.publish.outputs.url }}
+          PAGES: ${{ needs.build.outputs.pages }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=$TARGET&per_page=1" --jq '.[0]')
+          id=$(jq -er .id <<< "$latest")
+          # GitHub records the triggering commit, before the editor commit.
+          test "$(jq -r .sha <<< "$latest")" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$REVISION"
+          gh workflow run lighthouse.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+            -f revision="$REVISION" -f deployment_id="$id" -f url="$SITE_URL" -f pages="$PAGES"
