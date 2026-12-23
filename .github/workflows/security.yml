@@ -1,0 +1,64 @@
+name: Repository security
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "11 5 * * 2"
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check tracked files and action references
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess
+          files = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+          issues = 0
+          for name in filter(None, files):
+              p = pathlib.Path(name)
+              if p.name == ".env.example" or p.is_symlink():
+                  continue
+              if re.fullmatch(r"\.env(\..*)?|\.dev\.vars(\..*)?|.*\.(key|p12|pfx)", p.name):
+                  issues += 1
+              if name.startswith(".github/workflows/") and p.suffix in (".yml", ".yaml"):
+                  for action in re.findall(r"""(?m)^\s*(?:-\s*)?uses:\s*['"]?([^\s'"]+)""", p.read_text()):
+                      if not action.startswith("./") and not re.search(r"@[a-f0-9]{40}$", action):
+                          issues += 1
+              if p.stat().st_size <= 2000000 and re.search(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60}", p.read_bytes()):
+                  issues += 1
+          if issues:
+              raise SystemExit(f"Review required: {issues} file or workflow findings. Values withheld.")
+          PY
+      - name: Check repository protection
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          repo="repos/$GITHUB_REPOSITORY"
+          info=$(gh api "$repo")
+          branch=$(jq -r .default_branch <<< "$info")
+          if rules=$(gh api "$repo/rules/branches/$branch" 2>/dev/null); then
+            jq -e 'map(.type) | contains(["deletion","non_fast_forward"])' <<< "$rules" >/dev/null
+          elif jq -e .private <<< "$info" >/dev/null; then
+            echo "::warning::Private repository rules unavailable. Check manually."
+          else
+            exit 1
+          fi
+          if jq -e '.security_and_analysis.secret_scanning.status != null' <<< "$info" >/dev/null; then
+            jq -e '.security_and_analysis | .secret_scanning.status == "enabled" and .secret_scanning_push_protection.status == "enabled"' <<< "$info" >/dev/null
+          else
+            echo "::warning::Secret scanning settings unavailable to the read-only token."
+          fi
+          if perms=$(gh api "$repo/actions/permissions/workflow" 2>/dev/null); then
+            jq -e '.default_workflow_permissions == "read" and .can_approve_pull_request_reviews == false' <<< "$perms" >/dev/null
+          else
+            echo "::warning::Default workflow permissions unavailable to the read-only token."
+          fi
