@@ -3,7 +3,7 @@ name: Check, Build and Deploy
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
   workflow_dispatch:
 
@@ -101,7 +101,7 @@ jobs:
           NODE
 
       - name: Restore translations
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         id: translations
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -110,14 +110,14 @@ jobs:
           restore-keys: translations-v1-
 
       - name: Translate changed copy
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           TRANSLATION_CACHE_DIR: ${{ runner.temp }}/port-heaven-translations
         run: node scripts/translate-locale.mjs
 
       - name: Save translations
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && steps.translations.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.translations.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/port-heaven-translations
@@ -290,7 +290,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.plan.outputs.deploy == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.deploy == 'true'
     needs: [plan, lint, integrity, build, smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -311,7 +311,7 @@ jobs:
       - name: Verify the build still matches the branch
         id: current
         run: |
-          head_sha="$(git ls-remote origin refs/heads/master | cut -f 1)"
+          head_sha="$(git ls-remote origin refs/heads/main | cut -f 1)"
           test -n "$head_sha"
           if [ "$head_sha" = "$GITHUB_SHA" ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; fi
 
@@ -368,5 +368,5 @@ jobs:
           SITE_URL: ${{ needs.deploy.outputs.url }}
           PAGES: ${{ needs.build.outputs.pages }}
         run: |
-          gh workflow run lighthouse.yml --repo "$GITHUB_REPOSITORY" --ref master \
+          gh workflow run lighthouse.yml --repo "$GITHUB_REPOSITORY" --ref main \
             -f revision="$GITHUB_SHA" -f url="$SITE_URL" -f pages="$PAGES"

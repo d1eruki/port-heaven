@@ -20,7 +20,7 @@ env:
 
 jobs:
   prepare:
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -272,7 +272,7 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   report:
-    if: always() && github.ref == 'refs/heads/master'
+    if: always() && github.ref == 'refs/heads/main'
     needs: [prepare, build, publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
