@@ -46,7 +46,7 @@
                 class="relative h-auto w-full shrink-0 origin-top-left lg:max-h-[calc(100dvh-max(26dvh,13rem)-1.25rem)] lg:w-auto lg:max-w-[87vw] lg:object-contain"
                 :class="{ invisible: isPreviewPreparing }"
                 :src="image.src"
-                :alt="image.alt"
+                :alt="t(image.altKey)"
                 :width="image.width"
                 :height="image.height"
               />
@@ -61,6 +61,7 @@
 <script setup>
 import { useMediaQuery, useScrollLock } from "@vueuse/core";
 import { nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { t } from "../libraries/i18n";
 import { effectsEnabled } from "../features/preferences/effects-toggle";
 
 const props = defineProps({

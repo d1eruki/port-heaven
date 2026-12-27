@@ -117,6 +117,7 @@
       "projectRegistry": "project registry"
     },
     "bloxels": {
+      "cover": { "alt": "" },
       "title": "Bloxels",
       "landing": {
         "title": "Platform landing page",
@@ -128,6 +129,7 @@
       }
     },
     "medved": {
+      "cover": { "alt": "" },
       "title": "MEDVED",
       "text": "Website redesign and development for a St. Petersburg producer of mead, cider, and perry. The new site spans 11 pages, including a drinks catalog and a section for bars and restaurants. The homepage features layered illustrations and an animated carousel with product renders."
     },
@@ -229,6 +231,119 @@
   "contacts": {
     "telegram": "telegram",
     "behance": "behance"
+  },
+  "creative": {
+    "2022-daniil-b": {
+      "alt": "Creative 2022 daniil b"
+    },
+    "2024-artem-y": {
+      "alt": "Creative 2024 artem y"
+    },
+    "2024-kirill-p": {
+      "alt": "Creative 2024 kirill p"
+    },
+    "2024-vlad-l": {
+      "alt": "Creative 2024 vlad l"
+    },
+    "2025-artem-y": {
+      "alt": "Creative 2025 artem y"
+    },
+    "Frame 6": {
+      "alt": "Creative Frame 6"
+    },
+    "news06-eng-square": {
+      "alt": "Creative news06 eng square"
+    },
+    "ozon-astana": {
+      "alt": "Creative ozon astana"
+    },
+    "ozon-cat": {
+      "alt": "Creative ozon cat"
+    },
+    "saasoft": {
+      "alt": "Creative saasoft"
+    },
+    "siyay": {
+      "alt": "Creative siyay"
+    },
+    "youtube-cloud-in-a-jar": {
+      "alt": "Creative youtube cloud in a jar"
+    },
+    "2023-serega-greb": {
+      "alt": "Creative 2023 serega greb"
+    },
+    "2024-lyosha-g": {
+      "alt": "Creative 2024 lyosha g"
+    },
+    "2024-serega-g": {
+      "alt": "Creative 2024 serega g"
+    },
+    "2025-egor-v": {
+      "alt": "Creative 2025 egor v"
+    },
+    "2025-lev-g": {
+      "alt": "Creative 2025 lev g"
+    },
+    "2025-rostislav": {
+      "alt": "Creative 2025 rostislav"
+    },
+    "kerber-2026-vanya-n": {
+      "alt": "Creative kerber 2026 vanya n"
+    },
+    "news01-eng-square": {
+      "alt": "Creative news01 eng square"
+    },
+    "news03-eng-square": {
+      "alt": "Creative news03 eng square"
+    },
+    "news04-eng-square": {
+      "alt": "Creative news04 eng square"
+    },
+    "news07-eng-square": {
+      "alt": "Creative news07 eng square"
+    },
+    "news08-eng-square": {
+      "alt": "Creative news08 eng square"
+    },
+    "ozon-blankets": {
+      "alt": "Creative ozon blankets"
+    },
+    "ulyana": {
+      "alt": "Creative ulyana"
+    },
+    "vanya-d": {
+      "alt": "Creative vanya d"
+    },
+    "DRVLAD": {
+      "alt": "Creative DRVLAD"
+    },
+    "youtube-birthday-100k": {
+      "alt": "Creative youtube birthday 100k"
+    },
+    "2023-anton-p": {
+      "alt": "Creative 2023 anton p"
+    },
+    "2024-anton-p": {
+      "alt": "Creative 2024 anton p"
+    },
+    "2024-vitaliy-n": {
+      "alt": "Creative 2024 vitaliy n"
+    },
+    "2025-tanya-p": {
+      "alt": "Creative 2025 tanya p"
+    },
+    "nastya-ch": {
+      "alt": "Creative nastya ch"
+    },
+    "news02-eng-square": {
+      "alt": "Creative news02 eng square"
+    },
+    "news05-eng-square": {
+      "alt": "Creative news05 eng square"
+    },
+    "news09-eng-square": {
+      "alt": "Creative news09 eng square"
+    }
   },
   "review": {
     "review-1": {

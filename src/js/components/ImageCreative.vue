@@ -1,12 +1,11 @@
 <!-- Изображение креатива с адаптивными форматами и кнопкой просмотра из галереи. -->
 <template>
-  <component
-    :is="previewLabel ? 'button' : 'div'"
+  <button
     class="vanilla-tilt-creatives group block h-fit w-full overflow-hidden hover:z-100"
-    :type="previewLabel ? 'button' : undefined"
-    :aria-label="previewLabel || undefined"
-    :aria-haspopup="previewLabel ? 'dialog' : undefined"
-    @click="previewLabel && emit('preview', $event, image)"
+    type="button"
+    :aria-label="previewLabel"
+    aria-haspopup="dialog"
+    @click="emit('preview', $event, image)"
   >
     <picture class="contents">
       <source
@@ -27,7 +26,7 @@
         decoding="async"
       />
     </picture>
-  </component>
+  </button>
 </template>
 
 <script setup>
@@ -40,7 +39,7 @@ defineProps({
   imageSizes: { type: String, required: true },
   imageWidth: { type: Number, default: undefined },
   imageHeight: { type: Number, default: undefined },
-  previewLabel: { type: String, default: "" },
+  previewLabel: { type: String, required: true },
 });
 
 const emit = defineEmits(["preview"]);

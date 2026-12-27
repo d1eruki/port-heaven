@@ -5,7 +5,7 @@ const DEFAULT_PRIORITY = 2;
 const VIDEO_SOURCE_PATTERN = /\.(?:mp4|webm|ogg)(?:[?#]|$)/i;
 const normalizeCreative = (creative) => ({
   ...creative,
-  alt: creative.alt ?? `Creative ${creative.id.replaceAll("-", " ")}`,
+  altKey: `creative.${creative.id}.alt`,
   priority: creative.priority ?? DEFAULT_PRIORITY,
   type: creative.type ?? (VIDEO_SOURCE_PATTERN.test(creative.src) ? "video" : "image"),
 });

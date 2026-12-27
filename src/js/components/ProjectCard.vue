@@ -7,7 +7,7 @@
     <img
       v-if="desktop && projectCover"
       :src="projectCover"
-      alt=""
+      :alt="projectCoverAlt"
       width="1334"
       height="1000"
       loading="lazy"
@@ -115,6 +115,7 @@ const props = defineProps({
   desktop: Boolean,
   expanded: Boolean,
   projectCover: String,
+  projectCoverAlt: { type: String, default: "" },
   projectName: {
     type: String,
     required: true,

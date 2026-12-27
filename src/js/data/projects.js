@@ -41,6 +41,7 @@ export const projects = [
   {
     titleKey: "projects.bloxels.title",
     cover: media["image.project.bloxels.cover"],
+    coverAltKey: "projects.bloxels.cover.alt",
     tags: ["Figma", "Redesign", "Prototype", "Frontend", "Tailwind CSS"],
     description: [
       { headingKey: "projects.bloxels.landing.title", textKey: "projects.bloxels.landing.text" },
@@ -64,6 +65,7 @@ export const projects = [
   {
     titleKey: "projects.medved.title",
     cover: media["image.project.medved.cover"],
+    coverAltKey: "projects.medved.cover.alt",
     tags: [
       "Redesign",
       "Frontend",

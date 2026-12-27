@@ -84,4 +84,11 @@ watch(
 );
 
 export default i18n;
-export const t = (...args) => i18n.global.t(...args);
+export const t = (key, ...args) => {
+  // ALT is optional per language. Vue I18n may resolve even te() through the fallback locale.
+  if (key.endsWith(".alt")) {
+    const messages = localeMessages[i18n.global.locale.value];
+    return key.split(".").reduce((value, part) => value?.[part], messages) ?? "";
+  }
+  return i18n.global.t(key, ...args);
+};

@@ -1,6 +1,6 @@
 {
   "name": "port-heaven",
-  "version": "9.38.2",
+  "version": "9.38.3",
   "type": "module",
   "main": "index.js",
   "description": "",
@@ -28,7 +28,7 @@
     "content": "node node_modules/@d1eruki/content-manifest/publication.mjs check"
   },
   "devDependencies": {
-    "@d1eruki/content-manifest": "0.6.0",
+    "@d1eruki/content-manifest": "0.6.1",
     "@eslint/js": "^10.0.1",
     "@iconify-json/eva": "^1.2.3",
     "@iconify-json/ic": "^1.2.4",

@@ -34,6 +34,7 @@
           :project-description="project.description"
           :project-links="project.links"
           :project-cover="project.cover"
+          :project-cover-alt="project.coverAltKey ? t(project.coverAltKey) : ''"
           :desktop="isDesktop"
           :expanded="activeProject === index"
           @toggle="activeProject = activeProject === index ? null : index"
@@ -46,7 +47,7 @@
 <script setup>
 import { useMediaQuery } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
-import { useI18n } from "vue-i18n";
+import { t } from "../libraries/i18n";
 import { projects } from "../data/projects";
 import MenuDescription from "../components/MenuDescription.vue";
 import ProjectCard from "../components/ProjectCard.vue";
@@ -54,7 +55,6 @@ import { effectsEnabled } from "../features/preferences/effects-toggle";
 import { gsap } from "../libraries/gsap-scroll";
 import { getBreakpointPx } from "../utils/breakpoints";
 
-const { t } = useI18n();
 const isDesktop = useMediaQuery(`(min-width: ${getBreakpointPx("lg")}px)`);
 const activeProject = ref(null);
 const intro = useTemplateRef("intro");

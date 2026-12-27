@@ -51,7 +51,7 @@
         class="w-full columns-2 gap-0 sm:columns-3 lg:contents"
       >
         <div
-          v-for="creative in creativeCloud"
+          v-for="(creative, index) in creativeCloud"
           :key="creative.src"
           :data-creative-cloud-item="creative.id"
           :data-depth="creative.depth"
@@ -82,15 +82,13 @@
             <ImageCreative
               v-else
               class="focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary max-lg:[-webkit-tap-highlight-color:transparent]"
-              :creative-alt="creative.alt"
+              :creative-alt="t(creative.altKey)"
               :creative-src="creative.src"
               :image-sources="creative.sources"
               :image-sizes="getGalleryImageSizes(creative)"
               :image-height="creative.height"
               :image-width="creative.width"
-              :preview-label="
-                isMobileGallery ? t('buttons.openCreative', { image: creative.alt }) : creative.alt
-              "
+              :preview-label="previewLabel(creative, index)"
               @preview="(event, image) => openPreview(creative, event, image)"
             />
           </div>
@@ -121,7 +119,7 @@
 <script setup>
 import { useElementSize, useMediaQuery, useWindowSize } from "@vueuse/core";
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
-import { useI18n } from "vue-i18n";
+import { t } from "../libraries/i18n";
 import Button from "../components/Button.vue";
 import { createCreatives } from "../data/creatives";
 import savedLayout from "../data/creative-layout.json";
@@ -135,12 +133,15 @@ import { ScrollTrigger } from "../libraries/gsap-scroll";
 import { createCreativeCloudItem, getCreativeCloudHeight } from "../utils/creative-cloud-layout";
 import { getBreakpointPx } from "../utils/breakpoints";
 
-const { t } = useI18n();
 const creativeSectionRef = ref(null);
 const { width: contentWidth } = useElementSize(creativeSectionRef);
 const { width: viewportWidth, height: viewportHeight } = useWindowSize();
 const contentMaxWidth = getBreakpointPx("3xl");
 const isMobileGallery = useMediaQuery(`(width < ${getBreakpointPx("lg")}px)`);
+const previewLabel = (creative, index) => {
+  const image = t(creative.altKey).trim() || `${t("menu.creatives.preview")} ${index + 1}`;
+  return isMobileGallery.value ? t("buttons.openCreative", { image }).trim() || image : image;
+};
 const imagePreview = ref(null);
 const visiblePreviewId = ref(null);
 const previewOffsets = shallowRef(null);

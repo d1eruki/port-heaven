@@ -60,3 +60,18 @@ test("creative IDs are unique and every image has usable dimensions", async () =
   }
   assert.ok(ids.size > 0, "The creative collection must not be empty");
 });
+
+test("every editable image has one ALT field in the same group", async () => {
+  const {
+    assets,
+    groups,
+    alt,
+    videos = [],
+  } = JSON.parse(await readFile("src/content/media.json", "utf8"));
+  const images = Object.keys(assets).filter((key) => !videos.includes(key));
+  assert.deepEqual(Object.values(alt).sort(), images.sort());
+  for (const [key, image] of Object.entries(alt)) {
+    const group = groups.find(({ keys }) => keys.includes(image));
+    assert.ok(group?.keys.includes(key), image);
+  }
+});

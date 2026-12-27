@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import Typograf from "typograf";
+import ru from "../../src/locales/ru.json" with { type: "json" };
 import en from "../../src/locales/en.json" with { type: "json" };
 
 test.use({ locale: "ru-RU" });
@@ -1090,7 +1091,7 @@ test(
     await page.waitForLoadState("networkidle");
 
     const gallery = page.locator("#creative-gallery");
-    const thumbnail = gallery.getByRole("img", { name: "Creative 2025 artem y" });
+    const thumbnail = gallery.locator('[data-creative-cloud-item="2025-artem-y"] img');
     const dialog = page.getByRole("dialog");
     const preview = dialog.locator("img");
 
@@ -1622,6 +1623,37 @@ test(
 
 test.describe("browser language", () => {
   test.use({ locale: "en-GB" });
+
+  test(
+    "gallery and review images follow the active locale",
+    { tag: ["@locale"] },
+    async ({ page }) => {
+      await page.goto("/#creatives");
+      const gallery = page.locator("#creative-gallery");
+      const reviews = page.locator("#reviews picture img:not([data-reviews-background])");
+      for (const messages of [en, ru]) {
+        await expect(gallery.locator("button img")).toHaveCount(
+          Object.keys(messages.creative).length,
+        );
+        for (const [id, entry] of Object.entries(messages.creative)) {
+          const button = gallery.locator(`[data-creative-cloud-item="${id}"] button`);
+          await expect(button.locator("img")).toHaveAttribute(
+            "alt",
+            typograf.execute(entry.alt ?? ""),
+          );
+          await expect(button).toHaveAccessibleName(/\S/);
+        }
+        await expect
+          .poll(() => reviews.evaluateAll((images) => images.map((image) => image.alt)))
+          .toEqual(
+            expect.arrayContaining(
+              Object.values(messages.review).map(({ alt }) => typograf.execute(alt ?? "")),
+            ),
+          );
+        if (messages === en) await page.getByRole("button", { name: "русский" }).click();
+      }
+    },
+  );
 
   test("manual language survives a reload", { tag: ["@locale"] }, async ({ page }) => {
     await page.goto("/");
