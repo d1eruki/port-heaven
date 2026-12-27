@@ -164,6 +164,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     outputs:
       revision: ${{ steps.commit.outputs.revision }}
+      lighthouse: ${{ steps.commit.outputs.lighthouse }}
       failure: ${{ steps.commit.outputs.reason }}
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
@@ -223,6 +224,10 @@ jobs:
           fi
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "chore(content): publish ${PUBLICATION_ID}"
+            node --input-type=module -e '
+              import { compareRevisions } from "./scripts/select-checks.mjs";
+              console.log("lighthouse=" + compareRevisions("HEAD^").lighthouse);
+            ' >> "$GITHUB_OUTPUT"
             if ! git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"; then
               echo reason=conflict >> "$GITHUB_OUTPUT"
               exit 1
@@ -307,7 +312,7 @@ jobs:
   lighthouse:
     name: Schedule independent audit
     needs: [build, publish, report]
-    if: always() && !cancelled() && needs.publish.result == 'success'
+    if: always() && !cancelled() && needs.publish.result == 'success' && needs.publish.outputs.lighthouse != 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

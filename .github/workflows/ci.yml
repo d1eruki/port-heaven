@@ -30,6 +30,7 @@ jobs:
       integrity: ${{ steps.plan.outputs.integrity }}
       build: ${{ steps.plan.outputs.build }}
       deploy: ${{ steps.plan.outputs.deploy }}
+      lighthouse: ${{ steps.plan.outputs.lighthouse }}
       grep: ${{ steps.plan.outputs.grep }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -348,9 +349,9 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   lighthouse:
-    if: needs.deploy.outputs.url != ''
+    if: needs.deploy.outputs.url != '' && needs.plan.outputs.lighthouse != 'false'
     name: Audit published pages
-    needs: [build, deploy]
+    needs: [plan, build, deploy]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

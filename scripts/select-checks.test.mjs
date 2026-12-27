@@ -70,3 +70,40 @@ test("missing baseline, unknown paths and unreadable metadata default to full co
     assert.equal(plan.grep, ".*");
   }
 });
+
+test("only plain dictionary edits skip Lighthouse without changing deployment", () => {
+  const ru = "src/locales/ru.json",
+    en = "src/locales/en.json";
+  const original = { home: { title: "Текст" } },
+    updated = { home: { title: "Правка" } };
+  const edit = (before, after, paths = [ru]) =>
+    selectChecks(paths, (path) =>
+      (path === ru && !paths.includes(ru) ? [original, original] : [before, after]).map((value) =>
+        JSON.stringify(value),
+      ),
+    );
+  const result = edit(original, updated);
+  assert.equal(result.lighthouse, false);
+  assert.equal(result.deploy, true);
+  assert.equal(edit({}, { home: { title: "Text" } }, [en]).lighthouse, false);
+  assert.equal(edit(original, updated, [ru, en]).lighthouse, false);
+  for (const file of [
+    "src/content/media.json",
+    "src/assets/new.webp",
+    "src/main.js",
+    "index.html",
+  ]) {
+    assert.equal(edit(original, updated, [ru, file]).lighthouse, true, file);
+  }
+  for (const key of ["seo", "meta", "href", "imageAlt", "url", "link"]) {
+    assert.equal(edit({ [key]: original }, { [key]: updated }).lighthouse, true, key);
+  }
+  for (const value of ["", "https://example.org", "<a>Link</a>", 42, null]) {
+    assert.equal(edit(original, { home: { title: value } }).lighthouse, true);
+  }
+  assert.equal(edit(original, {}).lighthouse, true);
+  assert.equal(edit({}, updated).lighthouse, true);
+  assert.equal(edit({}, { unknown: "New" }, [en]).lighthouse, true);
+  assert.equal(selectChecks([ru], () => ["{}", "bad"]).lighthouse, true);
+  assert.equal(compareRevisions("").lighthouse, true);
+});

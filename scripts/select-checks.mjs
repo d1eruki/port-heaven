@@ -43,7 +43,69 @@ function classify(path, readPair) {
   return scopes.find(([pattern]) => pattern.test(path))?.[1] ?? ["full"];
 }
 
+// For new EN translations, check the corresponding RU field.
+function plainTextChange(before, after, ru) {
+  if (isDeepStrictEqual(before, after)) return true;
+  const source = before === undefined ? ru : before;
+  if (typeof after === "string") {
+    const markupOrUrl = /[<>]|https?:|mailto:|tel:|www\.|\/\/|^\s*[\/#]|\[[^\]]*\]\(/i;
+    return (
+      typeof source === "string" &&
+      [source, after].every((value) => value.trim() && !markupOrUrl.test(value))
+    );
+  }
+  if (
+    !after ||
+    typeof after !== "object" ||
+    !source ||
+    typeof source !== "object" ||
+    Array.isArray(source) !== Array.isArray(after)
+  )
+    return false;
+  if (before && Object.keys(before).some((key) => !Object.hasOwn(after, key))) return false;
+  return (
+    Object.keys(after).length > 0 &&
+    Object.keys(after).every((key) => {
+      if (isDeepStrictEqual(before?.[key], after[key])) return true;
+      if (
+        /^(seo|meta|metadata|canonical|src|alt)$|(?:url|href|link|html|[-_]alt)$|^meta[-_]?(title|description)$/i.test(
+          key,
+        ) ||
+        key.endsWith("Alt")
+      )
+        return false;
+      return plainTextChange(before?.[key], after[key], ru?.[key]);
+    })
+  );
+}
+
+function textOnly(paths, readPair) {
+  const ru = "src/locales/ru.json",
+    en = "src/locales/en.json";
+  if (!paths.length || paths.some((path) => path !== ru && path !== en)) return false;
+  try {
+    let changed = false;
+    for (const path of paths) {
+      const [before, after] = readPair(path).map((value) => JSON.parse(value));
+      if (!before || !after || typeof before !== "object" || typeof after !== "object")
+        return false;
+      const fallback = path === en ? JSON.parse(readPair(ru)[1]) : undefined;
+      if (!plainTextChange(before, after, fallback)) return false;
+      changed ||= !isDeepStrictEqual(before, after);
+    }
+    return changed;
+  } catch {
+    return false;
+  }
+}
+
 export function selectChecks(paths, readPair) {
+  const result = selectStages(paths, readPair);
+  result.lighthouse = !textOnly(paths, readPair);
+  return result;
+}
+
+function selectStages(paths, readPair) {
   const changes = new Set();
   try {
     for (const path of paths) for (const key of classify(path, readPair)) changes.add(key);
@@ -70,6 +132,7 @@ function plan(changes, reason) {
   const integrity = build || changes.has("integrity");
   return {
     reason,
+    lighthouse: true,
     format: true,
     lint: integrity || manifest,
     manifest,
