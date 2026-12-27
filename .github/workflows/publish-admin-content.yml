@@ -40,7 +40,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-      - name: Install manifest generator dependencies
+      - name: Install content tools
         run: npm ci --ignore-scripts
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
@@ -50,8 +50,8 @@ jobs:
           PUBLISH_WORKFLOW_SECRET: ${{ secrets.PUBLISH_WORKFLOW_SECRET }}
         run: |
           export PUBLICATION_STAGE_DIR="$RUNNER_TEMP/admin-input"
-          node scripts/generate-content-manifest.mjs
-          git diff --exit-code --quiet -- content-manifest.json
+          npm run content
+          git diff --exit-code --quiet -- src/locales/ru.json src/locales/en.json src/content/media.json
           node scripts/apply-admin-publication.mjs apply
           echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           if [ -d "$PUBLICATION_STAGE_DIR/assets" ]; then echo "media=true" >> "$GITHUB_OUTPUT"; fi
@@ -113,9 +113,9 @@ jobs:
           cp "$RUNNER_TEMP/admin-input/assets/"* src/assets/admin-content/
       - name: Build the site
         run: |
-          cp "$RUNNER_TEMP/admin-input/content-manifest.json" .
+          for file in src/locales/ru.json src/locales/en.json src/content/media.json; do cp "$RUNNER_TEMP/admin-input/$file" "$file"; done
           npm run build
-          cmp "$RUNNER_TEMP/admin-input/content-manifest.json" content-manifest.json
+          for file in src/locales/ru.json src/locales/en.json src/content/media.json; do cmp "$RUNNER_TEMP/admin-input/$file" "$file"; done
           test -s dist/index.html
       - name: List published pages
         id: routes
@@ -179,7 +179,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
-      - name: Download the authorized manifest
+      - name: Download the authorized content
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: admin-publication-input
@@ -207,8 +207,8 @@ jobs:
             echo reason=conflict >> "$GITHUB_OUTPUT"
             exit 1
           fi
-          cp "$RUNNER_TEMP/admin-input/content-manifest.json" content-manifest.json
-          git add -- content-manifest.json
+          for file in src/locales/ru.json src/locales/en.json src/content/media.json; do cp "$RUNNER_TEMP/admin-input/$file" "$file"; done
+          git add -- src/locales/ru.json src/locales/en.json src/content/media.json
           if [ -d "$RUNNER_TEMP/admin-input/assets" ]; then
             mkdir -p src/assets/admin-content
             for file in "$RUNNER_TEMP/admin-input/assets/"*; do

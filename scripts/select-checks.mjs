@@ -1,5 +1,3 @@
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
@@ -7,8 +5,6 @@ import { isDeepStrictEqual } from "node:util";
 // Compare only inputs consumed by the site. A failed comparison requires full coverage.
 function comparable(path, json) {
   const value = JSON.parse(json);
-  if (path === "content-manifest.json")
-    return require("@d1eruki/content-manifest/overrides").contentOverrides(value);
   delete value.version;
   if (path === "package-lock.json") delete value.packages[""].version;
   return value;
@@ -28,19 +24,19 @@ const scopes = [
   [/^src\/js\/features\/media\/video-playback\.js$/, ["media", "effects"]],
   [/^src\/assets\/creatives\//, ["media", "gallery"]],
   [/^src\/assets\/projects\//, ["media", "projects"]],
-  [/^src\/locales\/(ru|en)\.json$/, ["locale", "navigation", "projects", "gallery", "analytics"]],
+  [
+    /^src\/locales\/(ru|en)\.json$/,
+    ["manifest", "locale", "navigation", "projects", "gallery", "analytics"],
+  ],
 ];
 
 function classify(path, readPair) {
   if (path === "README.md" || path === "scripts/select-checks.test.mjs") return ["metadata"];
-  if (["package.json", "package-lock.json", "content-manifest.json"].includes(path)) {
+  if (["package.json", "package-lock.json"].includes(path)) {
     const [before, after] = readPair(path).map((data) => comparable(path, data));
     if (!isDeepStrictEqual(before, after)) return ["full"];
-    return [path === "content-manifest.json" ? "manifest" : "metadata"];
+    return ["metadata"];
   }
-  if (path === "scripts/generate-content-manifest.mjs") return ["manifest"];
-
-  if (path === "scripts/admin-content.config.mjs") return ["manifest"];
   if (/^tests\/integrity\/[^/]+\.mjs$/.test(path) || path === "scripts/check-lighthouse.test.mjs")
     return ["integrity"];
   if (path === "tests/e2e/smoke.spec.js") return ["browser"];

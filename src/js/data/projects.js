@@ -1,5 +1,4 @@
-import bloxelsCover from "../../assets/projects/bloxels.webp";
-import medvedCover from "../../assets/projects/medved.webp";
+import media from "virtual:admin-media";
 
 export const projects = [
   {
@@ -41,7 +40,7 @@ export const projects = [
   },
   {
     titleKey: "projects.bloxels.title",
-    cover: bloxelsCover,
+    cover: media["image.project.bloxels.cover"],
     tags: ["Figma", "Redesign", "Prototype", "Frontend", "Tailwind CSS"],
     description: [
       { headingKey: "projects.bloxels.landing.title", textKey: "projects.bloxels.landing.text" },
@@ -64,7 +63,7 @@ export const projects = [
   },
   {
     titleKey: "projects.medved.title",
-    cover: medvedCover,
+    cover: media["image.project.medved.cover"],
     tags: [
       "Redesign",
       "Frontend",

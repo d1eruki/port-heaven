@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import Typograf from "typograf";
 import en from "../../src/locales/en.json" with { type: "json" };
 
+test.use({ locale: "ru-RU" });
+
 const typograf = new Typograf({ locale: ["ru", "en-US"] });
 const englishSeo = Object.fromEntries(
   Object.entries(en.seo).map(([key, value]) => [key, typograf.execute(value)]),
@@ -1617,3 +1619,39 @@ test(
     await expectVideoEffectsMode(page, true);
   },
 );
+
+test.describe("browser language", () => {
+  test.use({ locale: "en-GB" });
+
+  test("manual language survives a reload", { tag: ["@locale"] }, async ({ page }) => {
+    await page.goto("/");
+    const html = page.locator("html");
+    await expect(html).toHaveAttribute("lang", "en");
+    await page.getByRole("button", { name: "русский" }).click();
+    await expect(html).toHaveAttribute("lang", "ru");
+    await page.reload();
+    await expect(page.getByRole("button", { name: "english" })).toBeVisible();
+    await expect(html).toHaveAttribute("lang", "ru");
+  });
+
+  for (const [languages, expected] of [
+    [["de-DE", "en-US", "ru"], "en"],
+    [["it", "fr"], "ru"],
+  ]) {
+    test(
+      `language list ${languages.join(",")} resolves to ${expected}`,
+      { tag: ["@locale"] },
+      async ({ page }) => {
+        await page.addInitScript((languages) => {
+          Object.defineProperty(navigator, "languages", { get: () => languages });
+        }, languages);
+        await page.goto("/");
+        await expect(
+          page.getByRole("button", { name: expected === "ru" ? "english" : "русский" }),
+        ).toBeVisible();
+        await expect(page.locator("html")).toHaveAttribute("lang", expected);
+        expect(await page.evaluate(() => localStorage.getItem("locale"))).toBeNull();
+      },
+    );
+  }
+});

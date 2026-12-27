@@ -1,65 +1,31 @@
-import { contentOverrides } from "@d1eruki/content-manifest/overrides";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
+// Let Vite process the selected files as regular static imports, including responsive variants.
 export function adminContentPlugin({ root }) {
-  const manifestPath = path.join(root, "content-manifest.json");
-  const localePath = path.join(root, "src/locales/ru.json");
-  const reviewText = Object.create(null);
-  const localeFields = new Map();
-  const images = new Map();
-  const fields = contentOverrides(JSON.parse(readFileSync(manifestPath, "utf8")));
-  for (const { key, type, sourceValue, value } of fields) {
-    if (type === "image") {
-      const destination = path.resolve(root, value);
-      if (
-        !/^src\/assets\/admin-content\/[a-f0-9-]{36}\.(?:jpg|png|webp)$/.test(value) ||
-        !statSync(destination, { throwIfNoEntry: false })?.isFile()
-      ) {
-        throw new Error(`Invalid replacement image for ${key}`);
-      }
-      const original = path.resolve(root, sourceValue);
-      if (images.has(original) && images.get(original) !== destination) {
-        throw new Error(`Conflicting image replacements for ${sourceValue}`);
-      }
-      images.set(original, destination);
-    } else if (key.startsWith("ru.")) {
-      localeFields.set(key.slice(3), value);
-    } else {
-      const review = /^text\.review\.(review-[0-9]+)\.alt$/.exec(key);
-      if (review) reviewText[review[1]] = value;
-    }
-  }
-
-  function applyLocaleFields(node, prefix = "") {
-    for (const [key, value] of Object.entries(node)) {
-      const field = prefix + key;
-      if (typeof value === "string" && localeFields.has(field)) {
-        node[key] = localeFields.get(field);
-      } else if (value && typeof value === "object") {
-        applyLocaleFields(value, field + ".");
-      }
-    }
-  }
-
+  const file = path.join(root, "src/content/media.json");
+  const moduleId = "virtual:admin-media";
   return {
-    name: "port-heaven-admin-content",
-    enforce: "pre",
-    config: () => ({ define: { __ADMIN_REVIEW_TEXT__: JSON.stringify(reviewText) } }),
-    resolveId(id, importer) {
-      if (!importer || (!id.startsWith(".") && !id.startsWith("/"))) return null;
-      const [file, query] = id.split("?");
-      const original = id.startsWith("/src/")
-        ? path.join(root, file)
-        : path.resolve(path.dirname(importer), file);
-      const replacement = images.get(original);
-      return replacement ? replacement + (query ? "?" + query : "") : null;
+    name: "port-heaven-admin-media",
+    resolveId(id) {
+      return id === moduleId ? "\0" + moduleId : null;
     },
-    transform(code, id) {
-      if (id.split("?", 1)[0] !== localePath || localeFields.size === 0) return null;
-      const messages = JSON.parse(code);
-      applyLocaleFields(messages);
-      return { code: JSON.stringify(messages), map: null };
+    load(id) {
+      if (id !== "\0" + moduleId) return null;
+      this.addWatchFile(file);
+      const { assets } = JSON.parse(readFileSync(file, "utf8"));
+      const imports = [];
+      const fields = [];
+      for (const [key, source] of Object.entries(assets)) {
+        if (!/^src\/assets\/(?:[\w -]+\/)*[\w .-]+\.(?:avif|jpe?g|png|webp)$/i.test(source)) {
+          this.error("Invalid image path for " + key);
+        }
+        const name = "image" + fields.length;
+        const query = key.startsWith("image.project.") ? "?url" : "?responsive";
+        imports.push("import " + name + " from " + JSON.stringify("/" + source + query) + ";");
+        fields.push(JSON.stringify(key) + ": " + name);
+      }
+      return imports.join("\n") + "\nexport default {" + fields.join(",") + "};";
     },
   };
 }

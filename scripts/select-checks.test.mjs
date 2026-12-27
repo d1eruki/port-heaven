@@ -4,7 +4,7 @@ import { compareRevisions, selectChecks } from "./select-checks.mjs";
 
 const analytics = "src/js/libraries/yandex-metrika.js";
 const gallery = "src/js/sections/Creatives.vue";
-const manifest = "content-manifest.json";
+const media = "src/content/media.json";
 const pair = (before, after) => () => [JSON.stringify(before), JSON.stringify(after)];
 
 test("documentation and version bumps alone require only formatting", () => {
@@ -28,25 +28,10 @@ test("a dependency change cannot hide behind a version bump", () => {
   assert.equal(plan.deploy, true);
 });
 
-test("admin labels skip deployment, but adding, modifying or removing overrides requires it", () => {
-  for (const type of ["text", "image"]) {
-    const content = (value, label) => ({
-      schemaVersion: 1,
-      fields: [{ type, key: "example", sourceValue: "original", value, label }],
-    });
-    const plan = selectChecks(
-      [manifest, "scripts/admin-content.config.mjs"],
-      pair(content("a", "old"), content("a", "new")),
-    );
-    assert.ok(plan.manifest && plan.lint);
-    assert.ok(!plan.build && !plan.deploy && !plan.integrity);
-    for (const [before, after] of [
-      ["original", "a"],
-      ["a", "b"],
-      ["a", "original"],
-    ]) {
-      assert.ok(selectChecks([manifest], pair(content(before), content(after))).deploy);
-    }
+test("direct edits validate the sources and build the affected pages", () => {
+  for (const path of [media, "src/locales/ru.json", "src/locales/en.json"]) {
+    const plan = selectChecks([path]);
+    assert.ok(plan.manifest && plan.lint && plan.build && plan.deploy && plan.integrity);
   }
 });
 
@@ -79,15 +64,9 @@ test("missing baseline, unknown paths and unreadable metadata default to full co
     compareRevisions("", "HEAD"),
     selectChecks([gallery, "src/style.css"]),
     selectChecks(["new-file"]),
-    selectChecks([manifest], () => ["{}", "broken"]),
+    selectChecks(["package.json"], () => ["{}", "broken"]),
   ]) {
     assert.ok(plan.lint && plan.integrity && plan.build && plan.deploy);
     assert.equal(plan.grep, ".*");
   }
-});
-
-test("duplicate editor keys cannot qualify for the metadata-only path", () => {
-  const field = { key: "title", type: "text", value: "a", sourceValue: "a" };
-  const bad = { schemaVersion: 1, fields: [field, field] };
-  assert.equal(selectChecks([manifest], pair(bad, bad)).grep, ".*");
 });

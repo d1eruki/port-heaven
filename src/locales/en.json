@@ -105,7 +105,6 @@
       }
     }
   },
-
   "projects": {
     "buttons": {
       "websiteDesign": "website design",
@@ -230,5 +229,19 @@
   "contacts": {
     "telegram": "telegram",
     "behance": "behance"
+  },
+  "review": {
+    "review-1": {
+      "alt": "diemxn: the font is awesome, people are already praising the site, even the boss seems happy"
+    },
+    "review-3": {
+      "alt": "Ivan Nesterov: I wanted to buy a few hours of your time for a tutorial"
+    },
+    "review-4": {
+      "alt": "Vlad Koshenkov: overall, it's really well done. I didn't expect that much attention to detail"
+    },
+    "review-5": {
+      "alt": "Sasha Bagdoyan: I love it, the page for kids turned out so bright and fun"
+    }
   }
 }

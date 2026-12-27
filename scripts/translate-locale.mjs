@@ -150,6 +150,11 @@ export const prepareTranslations = async ({
   for (const item of items) {
     const sourceHash = hashText(item.value);
     hashes[item.key] = sourceHash;
+    const checkedIn = getAtPath(target, item.path);
+    if (meta.strategy === "fill-missing" && typeof checkedIn === "string") {
+      values.set(item.key, checkedIn);
+      continue;
+    }
     if (Object.hasOwn(fixedTranslations, item.key)) {
       values.set(item.key, fixedTranslations[item.key]);
       continue;

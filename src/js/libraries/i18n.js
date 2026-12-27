@@ -7,6 +7,24 @@ import { useValidatedStorage } from "../features/preferences/storage";
 const DEFAULT_LOCALE = "ru";
 const LOCALE_STORAGE_KEY = "locale";
 const localeMessages = { ru, en };
+// Editor copy is literal. Only the two template slots supplied by components
+// support interpolation, even when a translation contains @, | or braces.
+function siteMessages(value, path = "") {
+  if (Array.isArray(value)) return value.map((item) => siteMessages(item));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        siteMessages(item, path ? path + "." + key : key),
+      ]),
+    );
+  }
+  if (typeof value !== "string") return value;
+  const slot =
+    path === "pricing.includes" ? "plan" : path === "buttons.openCreative" ? "image" : null;
+  return slot ? ({ named }) => value.replaceAll("{" + slot + "}", () => named(slot)) : () => value;
+}
+
 const localizedMetaTags = [
   ['meta[name="description"]', "description"],
   ['meta[property="og:title"]', "title"],
@@ -15,15 +33,19 @@ const localizedMetaTags = [
 ];
 
 const isSupportedLocale = (locale) => locale === "ru" || locale === "en";
+const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+const browserLocale = languages
+  .map((language) => language.toLowerCase().split("-")[0])
+  .find(isSupportedLocale);
 const savedLocale = useValidatedStorage({
   key: LOCALE_STORAGE_KEY,
-  fallback: DEFAULT_LOCALE,
+  fallback: browserLocale ?? DEFAULT_LOCALE,
   isValid: isSupportedLocale,
 });
 
 export const applyDocumentLocale = (locale) => {
   const normalizedLocale = isSupportedLocale(locale) ? locale : DEFAULT_LOCALE;
-  const metadata = localeMessages[normalizedLocale].seo;
+  const metadata = { ...ru.seo, ...localeMessages[normalizedLocale].seo };
 
   document.documentElement.lang = normalizedLocale;
   document.title = metadata.title;
@@ -37,12 +59,13 @@ const initialLocale = savedLocale.value;
 
 applyDocumentLocale(initialLocale);
 
+const siteMessagesForLocales = { ru: siteMessages(ru), en: siteMessages(en) };
 const i18n = createI18n({
   legacy: false,
   globalInjection: true,
   locale: initialLocale,
   fallbackLocale: "ru",
-  messages: localeMessages,
+  messages: siteMessagesForLocales,
 });
 
 watch(savedLocale, (locale) => {

@@ -130,3 +130,15 @@ test("missing or invalid translations reject the update instead of publishing pa
     /API unavailable/,
   );
 });
+
+test("fill-missing protects manual English and intentional empty strings", async () => {
+  const target = { title: "Manual", subtitle: "" };
+  const result = await prepareTranslations({
+    source: { title: "Изменено", subtitle: "Подзаголовок" },
+    target,
+    meta: { strategy: "fill-missing" },
+    translate: async () => assert.fail("manual values must be preserved"),
+  });
+  assert.deepEqual(result.target, target);
+  assert.equal(result.translatedCount, 0);
+});

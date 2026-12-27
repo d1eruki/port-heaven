@@ -37,11 +37,11 @@ jobs:
         id: verify
         run: |
           npm run content
-          git diff --exit-code --quiet HEAD -- content-manifest.json
+          git diff --exit-code --quiet HEAD -- src/locales/ru.json src/locales/en.json src/content/media.json
           npm run build
           test -s dist/index.html
-          git diff --exit-code --quiet HEAD -- content-manifest.json
-          echo "revision=$(sha256sum content-manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          git diff --exit-code --quiet HEAD -- src/locales/ru.json src/locales/en.json src/content/media.json
+          echo "revision=$(node node_modules/@d1eruki/content-manifest/publication.mjs revision)" >> "$GITHUB_OUTPUT"
 
   report:
     needs: build
