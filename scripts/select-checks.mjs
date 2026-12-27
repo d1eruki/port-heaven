@@ -48,7 +48,7 @@ function plainTextChange(before, after, ru) {
   if (isDeepStrictEqual(before, after)) return true;
   const source = before === undefined ? ru : before;
   if (typeof after === "string") {
-    const markupOrUrl = /[<>]|https?:|mailto:|tel:|www\.|\/\/|^\s*[\/#]|\[[^\]]*\]\(/i;
+    const markupOrUrl = /[<>]|https?:|mailto:|tel:|www\.|\/\/|^\s*[/#]|\[[^\]]*\]\(/i;
     return (
       typeof source === "string" &&
       [source, after].every((value) => value.trim() && !markupOrUrl.test(value))
