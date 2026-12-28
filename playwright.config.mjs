@@ -1,9 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const distServerUrl = "http://127.0.0.1:4173";
-const distServerCommand = process.env.CI
-  ? "npm run serve:dist"
-  : "npm run build && npm run serve:dist";
+const distServerCommand = process.env.CI ? "npm run preview" : "npm run build && npm run preview";
 
 export default defineConfig({
   testDir: "./tests/e2e",

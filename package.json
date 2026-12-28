@@ -1,6 +1,6 @@
 {
   "name": "port-heaven",
-  "version": "9.40.1",
+  "version": "9.40.2",
   "type": "module",
   "main": "index.js",
   "description": "",
@@ -17,9 +17,9 @@
   },
   "scripts": {
     "version": "node --input-type=module -e \"import { readFileSync, writeFileSync } from 'node:fs';\nimport manifest from './package.json' with { type: 'json' };\nconst readme = readFileSync('README.md', 'utf8');\nconst versionLine = /^Version \\x60[^\\x60\\r\\n]+\\x60\\./m;\nif (!versionLine.test(readme)) throw new Error('README.md is missing its version line');\nwriteFileSync('README.md', readme.replace(versionLine, 'Version \\x60' + manifest.version + '\\x60.'));\"",
-    "start": "vite",
-    "serve:dist": "vite preview",
+    "dev": "vite",
     "build": "vite build",
+    "preview": "vite preview",
     "lint": "eslint .",
     "test:integrity": "node --test tests/integrity/*.test.mjs",
     "test:e2e": "playwright test",
