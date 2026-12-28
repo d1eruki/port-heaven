@@ -1,0 +1,88 @@
+name: Sync admin structure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      revision:
+        description: Commit containing the content built by the publication workflow
+        required: true
+        type: string
+    secrets:
+      PUBLISH_WORKFLOW_SECRET:
+        required: true
+
+permissions: {}
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && !github.event.deleted && !inputs.revision
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Check out trusted source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies
+        run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+      - name: Build the structure from the selected revision
+        env:
+          CONTENT_STRUCTURE_PATH: ${{ runner.temp }}/structure.json
+        run: |
+          npm run build
+          git diff --exit-code --quiet HEAD -- src/locales/ru.json src/locales/en.json src/content/media.json
+      - name: Save the structure for the isolated sync job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: admin-structure
+          path: ${{ runner.temp }}/structure.json
+          if-no-files-found: error
+          retention-days: 1
+
+  sync:
+    needs: build
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.build.result == 'success' || (needs.build.result == 'skipped' && inputs.revision != ''))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - name: Download the structure without checking out site code
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: admin-structure
+          path: ${{ runner.temp }}/admin-structure
+      - name: Verify the branch head and send the structure
+        env:
+          ADMIN_API_URL: ${{ vars.ADMIN_API_URL }}
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ secrets.PUBLISH_WORKFLOW_SECRET }}
+          REVISION: ${{ inputs.revision || github.sha }}
+        run: |
+          [[ "$REVISION" =~ ^[a-f0-9]{40}$ && -n "$KEY" ]]
+          [[ "${ADMIN_API_URL%/}" == "https://admin.ya-admin-you-know.workers.dev" ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$REVISION"
+          jq -ecs --arg sha "$REVISION" '
+            select(length == 1 and .[0].version == 1) | {sha:$sha,structure:.[0]}
+          ' "$RUNNER_TEMP/admin-structure/structure.json" > "$RUNNER_TEMP/request.json"
+          code=$(curl --silent --show-error --max-time 60 --output /dev/null --write-out '%{http_code}' \
+            -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+            -H "X-Publication-Repository: $GITHUB_REPOSITORY" -H "X-Publication-Ref: $GITHUB_REF_NAME" \
+            -H "X-Publication-Run: $GITHUB_RUN_ID" --data-binary "@$RUNNER_TEMP/request.json" \
+            "${ADMIN_API_URL%/}/api/content/structure")
+          test "$code" = 200

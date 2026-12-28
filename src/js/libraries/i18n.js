@@ -26,6 +26,7 @@ function siteMessages(value, path = "") {
 }
 
 const localizedMetaTags = [
+  ['meta[property="og:site_name"]', "siteName"],
   ['meta[name="description"]', "description"],
   ['meta[property="og:title"]', "title"],
   ['meta[property="og:description"]', "description"],

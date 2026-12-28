@@ -13,6 +13,8 @@ export const initCursor = () => {
 
   const cursor = document.createElement("div");
   cursor.className = "app-cursor";
+  cursor.dataset.contentGroup = "buttons";
+  cursor.dataset.contentTitle = "Buttons";
   cursor.style.opacity = "0";
   document.body.appendChild(cursor);
 

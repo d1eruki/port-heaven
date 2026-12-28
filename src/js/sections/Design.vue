@@ -1,6 +1,7 @@
 <!-- Секция макетов с мобильным заголовком над свайп-лентой на высоту экрана и сеткой на компьютере. -->
 <template>
   <section
+    data-content-group="designs"
     data-section="design"
     id="design"
     class="relative w-full min-w-0 overflow-visible"

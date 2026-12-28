@@ -1,3 +1,4 @@
+import { structurePlugin } from "@d1eruki/content-manifest/vite-plugin";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,6 +48,7 @@ const relativeEntryAssetUrlsPlugin = () => ({
 export default defineConfig({
   base: "./",
   plugins: [
+    structurePlugin(),
     devServerUrlsPlugin(),
     creativeLayoutPlugin({
       layoutFile: path.join(projectRoot, "src/js/data/creative-layout.json"),

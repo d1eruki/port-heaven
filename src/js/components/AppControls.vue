@@ -2,6 +2,7 @@
 <template>
   <div
     id="menu-dot"
+    data-content-landmark="header"
     class="fixed top-0 left-[max(0px,calc((100%-var(--breakpoint-3xl))/2))] z-50 flex min-h-svh w-10 items-center justify-center text-app-controls mix-blend-difference transition-opacity duration-300 ease-in-out lg:w-15"
   >
     <TooltipProvider
@@ -80,6 +81,7 @@
   <div
     ref="menuRightRef"
     id="menu-right"
+    data-content-landmark="header"
     class="fixed top-0 right-[max(0px,calc((100%-var(--breakpoint-3xl))/2))] z-200 flex min-h-svh w-10 items-center justify-center max-lg:invisible lg:w-15"
   >
     <div class="flex w-fit rotate-90 items-center justify-center gap-5 whitespace-nowrap">

@@ -35,10 +35,13 @@ jobs:
           NODE_AUTH_TOKEN: ${{ github.token }}
       - name: Check current content and build
         id: verify
+        env:
+          CONTENT_STRUCTURE_PATH: ${{ runner.temp }}/structure.json
         run: |
           npm run content
           git diff --exit-code --quiet HEAD -- src/locales/ru.json src/locales/en.json src/content/media.json
           npm run build
+          jq -e '.version == 1 and (.groups | type == "array" and length > 0) and (.unbound | type == "array")' "$CONTENT_STRUCTURE_PATH" >/dev/null
           test -s dist/index.html
           git diff --exit-code --quiet HEAD -- src/locales/ru.json src/locales/en.json src/content/media.json
           echo "revision=$(node node_modules/@d1eruki/content-manifest/publication.mjs revision)" >> "$GITHUB_OUTPUT"

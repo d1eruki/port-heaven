@@ -71,14 +71,14 @@
               </li>
               <li
                 v-for="feature in plan.features"
-                :key="feature"
+                :key="feature.textKey"
                 class="flex min-w-0 items-center gap-5 text-(length:--paragraph) leading-snug text-on-accent/75"
               >
                 <span
                   class="block size-2 flex-none rounded-full bg-on-accent"
                   aria-hidden="true"
                 ></span>
-                <span class="min-w-0 wrap-anywhere">{{ feature }}</span>
+                <span class="min-w-0 wrap-anywhere">{{ t(feature.textKey) }}</span>
               </li>
             </ul>
           </div>
@@ -134,9 +134,9 @@ const pricingPlans = computed(() =>
           plan: planDefinitions.find(({ id }) => id === plan.includesPlan).name,
         })
       : null,
-    features: Array.from({ length: plan.featureCount }, (_, index) =>
-      t(`pricing.plans.${plan.id}.features.${index}`),
-    ),
+    features: Array.from({ length: plan.featureCount }, (_, index) => ({
+      textKey: `pricing.plans.${plan.id}.features.${index}`,
+    })),
   })),
 );
 </script>

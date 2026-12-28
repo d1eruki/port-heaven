@@ -1,6 +1,7 @@
 <!-- Первый экран с именем автора и интерактивным персонажем-кликером. -->
 <template>
   <section
+    data-content-title="Hero"
     ref="heroSectionRef"
     data-section="hero"
     id="hero"

@@ -1,5 +1,6 @@
 <template>
   <aside
+    data-content-group="privacy"
     v-if="isVisible"
     class="fixed right-5 bottom-20 left-5 z-300 grid gap-5 rounded-3xl bg-inverse p-5 text-on-inverse lg:right-15 lg:bottom-15 lg:left-auto lg:w-150"
     aria-live="polite"

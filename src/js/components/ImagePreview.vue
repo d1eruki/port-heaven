@@ -2,6 +2,8 @@
 <template>
   <Teleport to="body">
     <dialog
+      data-content-group="preview"
+      data-content-title="Image preview"
       ref="previewDialog"
       :aria-label="label"
       class="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-x-hidden overflow-y-auto overscroll-none bg-transparent outline-none [-webkit-tap-highlight-color:transparent] backdrop:bg-transparent"

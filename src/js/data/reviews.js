@@ -13,6 +13,7 @@ export const createReviews = () => {
     .sort((a, b) => a.order - b.order)
     .map(({ id }, index) => ({
       ...media["image.review." + id],
+      id,
       get alt() {
         return t("review." + id + ".alt");
       },

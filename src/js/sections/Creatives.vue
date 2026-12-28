@@ -43,7 +43,7 @@
       id="creative-gallery"
       ref="creativeGalleryRef"
       data-creative-cloud
-      aria-label="Creative work gallery"
+      :aria-label="t('menu.creatives.galleryLabel')"
       class="w-full overflow-clip max-lg:max-h-(--creative-reveal-height) max-lg:rounded-4xl lg:absolute lg:inset-0 lg:block"
     >
       <div
@@ -52,7 +52,7 @@
       >
         <div
           v-for="(creative, index) in creativeCloud"
-          :key="creative.src"
+          :key="creative.id"
           :data-creative-cloud-item="creative.id"
           :data-depth="creative.depth"
           :data-drift-x="creative.driftX"

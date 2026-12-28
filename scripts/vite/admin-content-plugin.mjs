@@ -7,6 +7,16 @@ export function adminContentPlugin({ root }) {
   const moduleId = "virtual:admin-media";
   return {
     name: "port-heaven-admin-media",
+    transformIndexHtml(html) {
+      const { seo } = JSON.parse(readFileSync(path.join(root, "src/locales/ru.json"), "utf8"));
+      return html.replace("{{seo.siteName}}", () =>
+        seo.siteName
+          .replaceAll("&", "&amp;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;"),
+      );
+    },
     resolveId(id) {
       return id === moduleId ? "\0" + moduleId : null;
     },

@@ -51,7 +51,8 @@
     "creatives": {
       "title": "creatives",
       "preview": "creative preview",
-      "description": "A selection of visuals I generate, assemble, and refine. It includes client work and personal experiments — everything where I could play with the idea, atmosphere, and style."
+      "description": "A selection of visuals I generate, assemble, and refine. It includes client work and personal experiments — everything where I could play with the idea, atmosphere, and style.",
+      "galleryLabel": "Creative work gallery"
     },
     "pricing": {
       "title": "Pricing",
@@ -213,7 +214,8 @@
   "seo": {
     "title": "port heaven space",
     "description": "Design, interfaces, prototypes, motion, and other things I make.",
-    "imageAlt": "Preview"
+    "imageAlt": "Preview",
+    "siteName": "Port-Heaven"
   },
   "lang-toggle": "русский",
   "theme-toggle": {

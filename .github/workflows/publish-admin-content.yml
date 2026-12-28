@@ -112,11 +112,21 @@ jobs:
           mkdir -p src/assets/admin-content
           cp "$RUNNER_TEMP/admin-input/assets/"* src/assets/admin-content/
       - name: Build the site
+        env:
+          CONTENT_STRUCTURE_PATH: ${{ runner.temp }}/structure.json
         run: |
           for file in src/locales/ru.json src/locales/en.json src/content/media.json; do cp "$RUNNER_TEMP/admin-input/$file" "$file"; done
           npm run build
           for file in src/locales/ru.json src/locales/en.json src/content/media.json; do cmp "$RUNNER_TEMP/admin-input/$file" "$file"; done
           test -s dist/index.html
+          jq -e '.version == 1 and (.groups | type == "array" and length > 0) and (.unbound | type == "array")' "$CONTENT_STRUCTURE_PATH" >/dev/null
+      - name: Save the structure for the isolated sync job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: admin-structure
+          path: ${{ runner.temp }}/structure.json
+          if-no-files-found: error
+          retention-days: 1
       - name: List published pages
         id: routes
         run: node scripts/check-lighthouse.mjs --list-pages
@@ -276,9 +286,21 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
+  sync:
+    needs: publish
+    if: always() && !cancelled() && needs.publish.outputs.revision != ''
+    uses: ./.github/workflows/sync-admin-structure.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      revision: ${{ needs.publish.outputs.revision }}
+    secrets:
+      PUBLISH_WORKFLOW_SECRET: ${{ secrets.PUBLISH_WORKFLOW_SECRET }}
+
   report:
     if: always() && github.ref == 'refs/heads/main'
-    needs: [prepare, build, publish]
+    needs: [prepare, build, publish, sync]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

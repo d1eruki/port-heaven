@@ -36,7 +36,7 @@
       </div>
       <div
         v-for="review in reviews"
-        :key="review.src"
+        :key="review.id"
         :style="review.style"
         :class="review.layout"
         class="w-4/5 sm:w-3/5 lg:w-full"
