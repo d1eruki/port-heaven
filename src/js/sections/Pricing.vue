@@ -2,6 +2,7 @@
   <section
     id="pricing"
     data-section="pricing"
+    data-content="menu.pricing.description"
     class="relative isolate min-h-svh overflow-hidden bg-inverse px-0 pt-18 pb-9 text-on-inverse lg:px-15 lg:py-32"
   >
     <div class="mx-auto w-full max-w-360">

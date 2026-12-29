@@ -118,7 +118,9 @@
       "projectRegistry": "project registry"
     },
     "bloxels": {
-      "cover": { "alt": "" },
+      "cover": {
+        "alt": ""
+      },
       "title": "Bloxels",
       "landing": {
         "title": "Platform landing page",
@@ -130,7 +132,9 @@
       }
     },
     "medved": {
-      "cover": { "alt": "" },
+      "cover": {
+        "alt": ""
+      },
       "title": "MEDVED",
       "text": "Website redesign and development for a St. Petersburg producer of mead, cider, and perry. The new site spans 11 pages, including a drinks catalog and a section for bars and restaurants. The homepage features layered illustrations and an animated carousel with product renders."
     },
@@ -359,6 +363,16 @@
     },
     "review-5": {
       "alt": "Sasha Bagdoyan: I love it, the page for kids turned out so bright and fun"
+    }
+  },
+  "editorNavigation": {
+    "groups": {
+      "hero": "Hero",
+      "preview": "Image preview",
+      "buttons": "Buttons",
+      "header": "Header",
+      "footer": "Footer",
+      "seo": "SEO"
     }
   }
 }

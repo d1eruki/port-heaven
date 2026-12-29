@@ -2,6 +2,7 @@
 <template>
   <footer
     data-section="footer"
+    data-content="menu.footer.title"
     id="footer"
     class="relative isolate flex min-h-svh w-full max-w-full min-w-0 flex-col justify-end gap-content overflow-hidden p-section max-lg:pt-section-gap"
   >
